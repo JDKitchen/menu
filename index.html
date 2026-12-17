@@ -1,0 +1,3642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Table | High-Protein, Picky-Palate Meal Planner & Smart Grocery List</title>
+  <!-- Client-side PDF & Image OCR libraries for importing screenshots & PDF recipe cards -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --primary: #15803d; /* rich forest green */
+      --primary-hover: #166534;
+      --primary-light: #f0fdf4;
+      --primary-border: #bbf7d0;
+      --accent: #d97706; /* warm amber/terracotta */
+      --accent-light: #fffbeb;
+      --accent-border: #fef3c7;
+      --protein-badge: #0284c7;
+      --protein-bg: #f0f9ff;
+      --protein-border: #bae6fd;
+      --kid-badge: #7c3aed;
+      --kid-bg: #faf5ff;
+      --kid-border: #e9d5ff;
+      --time-badge: #ea580c;
+      --time-bg: #fff7ed;
+      --time-border: #ffedd5;
+      
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-subtle: #94a3b8;
+      
+      --radius-sm: 6px;
+      --radius: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+      
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Container */
+    .app-container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+    }
+
+    /* Header */
+    header.app-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 24px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(135deg, #15803d, #047857);
+      color: white;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25);
+    }
+
+    .brand-icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .family-chip {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-light);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .servings-control {
+      display: flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px 10px;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .servings-control select {
+      background: transparent;
+      border: none;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 14px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Navigation Tabs */
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      width: fit-content;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active .tab-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    /* Button base styles */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      font-family: inherit;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: white;
+    }
+
+    .btn-accent:hover {
+      background-color: #b45309;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: #ef4444;
+    }
+
+    .btn-danger-ghost:hover {
+      background: #fef2f2;
+    }
+
+    /* Highlights / KPI banner */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .metric-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* View: Weekly Planner */
+    .planner-view {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .planner-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .week-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 7-Day Grid */
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .days-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .days-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .day-column {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-height: 380px;
+      overflow: hidden;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .day-column:hover {
+      border-color: var(--primary-border);
+      box-shadow: var(--shadow);
+    }
+
+    .day-header {
+      padding: 12px 14px;
+      background: #fafaf9;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .day-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .day-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .day-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Empty state card for day */
+    .day-empty-slot {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 24px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text-subtle);
+      flex-grow: 1;
+      background: #fdfdfd;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .day-empty-slot:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .day-empty-slot svg {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 6px;
+    }
+
+    .empty-prompt {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .empty-sub {
+      font-size: 11px;
+      color: var(--text-subtle);
+      margin-top: 2px;
+    }
+
+    /* Planned Meal Card */
+    .meal-card-content {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meal-category-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .meal-title-link {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      cursor: pointer;
+    }
+
+    .meal-title-link:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .pill-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-protein {
+      background: var(--protein-bg);
+      color: var(--protein-badge);
+      border: 1px solid var(--protein-border);
+    }
+
+    .pill-time {
+      background: var(--time-bg);
+      color: var(--time-badge);
+      border: 1px solid var(--time-border);
+    }
+
+    .pill-kid {
+      background: var(--kid-bg);
+      color: var(--kid-badge);
+      border: 1px solid var(--kid-border);
+    }
+
+    /* Picky kid tip accordion */
+    .kid-tip-box {
+      background: #fafaf9;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .kid-tip-title {
+      font-weight: 700;
+      color: #92400e;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+
+    .day-actions-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    /* View: Recipe Library */
+    .library-view {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .library-filter-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+      flex-grow: 1;
+      min-width: 240px;
+    }
+
+    .search-input-wrapper svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-subtle);
+      width: 16px;
+      height: 16px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px 9px 36px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      outline: none;
+      font-family: inherit;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-border);
+    }
+
+    .filter-tags-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .filter-chip {
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 4px 12px;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip:hover {
+      background: #e2e8f0;
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .recipes-catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .recipe-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+
+    .recipe-card:hover {
+      border-color: var(--primary-border);
+      box-shadow: var(--shadow);
+      transform: translateY(-2px);
+    }
+
+    .recipe-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .recipe-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .recipe-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .recipe-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* View: Smart Shopping List */
+    .shopping-view {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .shopping-view {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .shopping-main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .shopping-header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .shopping-title-group h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shopping-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .shopping-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Aisle / Category cards */
+    .aisle-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .aisle-header {
+      background: #fafaf9;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .aisle-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aisle-count {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+
+    .items-list {
+      list-style: none;
+    }
+
+    .grocery-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s ease;
+      gap: 12px;
+    }
+
+    .grocery-item-row:last-child {
+      border-bottom: none;
+    }
+
+    .grocery-item-row:hover {
+      background: #fdfdfd;
+    }
+
+    .grocery-item-row.checked {
+      background: #f8fafc;
+      opacity: 0.65;
+    }
+
+    .grocery-item-row.in-pantry {
+      background: #f1f5f9;
+      opacity: 0.55;
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-grow: 1;
+    }
+
+    .custom-checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid var(--border-strong);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .custom-checkbox.checked {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    .custom-checkbox.checked svg {
+      display: block;
+    }
+
+    .custom-checkbox svg {
+      display: none;
+      width: 12px;
+      height: 12px;
+    }
+
+    .item-label-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .grocery-item-row.checked .item-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .item-notes {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .item-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pantry-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pantry-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .pantry-btn.active {
+      background: #e0f2fe;
+      color: #0369a1;
+      border-color: #bae6fd;
+    }
+
+    /* Shopping Sidebar */
+    .shopping-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sidebar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sidebar-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Quick Add Item Form */
+    .add-item-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      outline: none;
+      font-family: inherit;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+    }
+
+    .form-select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      outline: none;
+      font-family: inherit;
+    }
+
+    /* Empty state display */
+    .empty-state {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .empty-state-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state-icon svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 380px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-container {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      transform: scale(0.96);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-overlay.active .modal-container {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 2;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .modal-close-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: #fafaf9;
+      position: sticky;
+      bottom: 0;
+    }
+
+    /* Recipe Detail in Modal */
+    .recipe-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: #fafaf9;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .meta-box-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .meta-box-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .picky-callout {
+      background: #fefce8;
+      border: 1px solid #fef08a;
+      border-radius: var(--radius);
+      padding: 14px;
+      font-size: 13px;
+      color: #713f12;
+      line-height: 1.45;
+    }
+
+    .picky-callout strong {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      color: #854d0e;
+    }
+
+    .ingredients-checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ing-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      padding: 6px 8px;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Notification / Copy Feedback */
+    .toast-banner {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: white;
+      padding: 10px 18px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Modal Mode Switcher & File Dropzone for PDF & Screenshots */
+    .modal-nav-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: #fafaf9;
+      padding: 0 16px;
+      gap: 6px;
+    }
+
+    .modal-nav-tab {
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .modal-nav-tab:hover {
+      color: var(--text);
+    }
+
+    .modal-nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .import-dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 22px 16px;
+      text-align: center;
+      background: #fafbfc;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .import-dropzone:hover, .import-dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .import-icon-stack {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .import-icon-stack svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .dropzone-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 420px;
+      line-height: 1.4;
+    }
+
+    .dropzone-shortcuts {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .shortcut-chip {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      color: var(--text-muted);
+    }
+
+    .import-progress-box {
+      background: #f0fdf4;
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .progress-status-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary-hover);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preview-thumbnail-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: #fafaf9;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .preview-thumb-img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .preview-thumb-doc {
+      width: 48px;
+      height: 48px;
+      background: #fee2e2;
+      color: #dc2626;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .raw-text-accordion {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fafaf9;
+      overflow: hidden;
+    }
+
+    .raw-text-summary {
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .raw-text-content {
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--text);
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      font-family: monospace;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 768px) {
+      .app-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .tab-bar {
+        width: 100%;
+      }
+      .metrics-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Print friendly styles for the fridge */
+    @media print {
+      body {
+        background: #ffffff;
+        color: #000000;
+      }
+      .header-actions,
+      .tab-bar,
+      .planner-toolbar .toolbar-right,
+      .shopping-actions,
+      .shopping-sidebar,
+      .day-actions-footer,
+      .toast-banner,
+      .modal-overlay {
+        display: none !important;
+      }
+      .app-container {
+        padding: 0;
+        max-width: 100%;
+      }
+      .day-column {
+        min-height: auto;
+        border: 1px solid #ccc;
+        page-break-inside: avoid;
+      }
+      .days-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px;
+      }
+      .aisle-section {
+        border: 1px solid #ccc;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+            <line x1="6" y1="1" x2="6" y2="4"></line>
+            <line x1="10" y1="1" x2="10" y2="4"></line>
+            <line x1="14" y1="1" x2="14" y2="4"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            Family Table
+            <span class="family-chip">Family of 6</span>
+          </div>
+          <div class="brand-desc">High-protein, quick-prep dinners with picky kid adaptations & automatic shopping list</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="servings-control" title="Scales grocery list quantities">
+          <span>Servings:</span>
+          <select id="servingsSelect" onchange="updateServings(this.value)">
+            <option value="4">4 people</option>
+            <option value="5">5 people</option>
+            <option value="6" selected>6 people (2 Adults + 4 Kids)</option>
+            <option value="7">7 people</option>
+            <option value="8">8 people (with leftovers)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-secondary btn-sm" onclick="exportWeekText()" title="Share with spouse">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          Share Menu
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="tab-bar" role="tablist">
+      <button class="tab-btn active" id="tab-planner" onclick="switchTab('planner')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Weekly Planner
+        <span class="tab-badge" id="planner-count-badge">7/7 Planned</span>
+      </button>
+
+      <button class="tab-btn" id="tab-shopping" onclick="switchTab('shopping')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        Smart Shopping List
+        <span class="tab-badge" id="shopping-count-badge">0 Items</span>
+      </button>
+
+      <button class="tab-btn" id="tab-library" onclick="switchTab('library')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Recipe & Meal Library
+        <span class="tab-badge" id="library-count-badge">14 Recipes</span>
+      </button>
+    </div>
+
+    <!-- Live Nutrition & Weekly Summary Highlights -->
+    <div class="metrics-bar">
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#f0f9ff; color:#0284c7;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        </div>
+        <div>
+          <div class="metric-val" id="metric-avg-protein">~39g</div>
+          <div class="metric-label">Avg. Protein / Dinner</div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#fff7ed; color:#ea580c;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <div class="metric-val" id="metric-avg-time">~22 min</div>
+          <div class="metric-label">Avg. Prep & Cook Time</div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#faf5ff; color:#7c3aed;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <div>
+          <div class="metric-val" id="metric-picky-score">9.8 / 10</div>
+          <div class="metric-label">Picky-Eater Palate Rating</div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon" style="background:#f0fdf4; color:#15803d;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        </div>
+        <div>
+          <div class="metric-val" id="metric-ingredients-count">34</div>
+          <div class="metric-label">Consolidated Grocery Items</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN VIEW 1: WEEKLY PLANNER -->
+    <main id="view-planner" class="planner-view">
+      <div class="planner-toolbar">
+        <div class="toolbar-left">
+          <div class="week-label">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            This Week's Dinner Plan
+          </div>
+          <span style="font-size: 13px; color: var(--text-muted);">Pick high-protein meals your 4 kids will actually eat</span>
+        </div>
+
+        <div class="toolbar-right">
+          <button class="btn btn-secondary btn-sm" onclick="quickAutofillBalancedWeek()" title="Populate week with a high-protein, kid-approved rotation">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            Smart Autofill Week
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="clearEntireWeek()" title="Reset the week to start fresh">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- 7 Day Cards Grid -->
+      <div class="days-grid" id="daysGridContainer">
+        <!-- Rendered by JS -->
+      </div>
+    </main>
+
+    <!-- MAIN VIEW 2: SMART SHOPPING LIST -->
+    <section id="view-shopping" class="shopping-view" style="display: none;">
+      <div class="shopping-main">
+        <div class="shopping-header-card">
+          <div class="shopping-title-group">
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              Consolidated Grocery Order
+            </h2>
+            <div class="shopping-subtitle" id="shopping-summary-text">
+              Auto-aggregated from your weekly planned dinners for 6 servings.
+            </div>
+          </div>
+
+          <div class="shopping-actions">
+            <button class="btn btn-primary btn-sm" onclick="copyShoppingListText()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy for Instacart / Notes
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="uncheckAllItems()">
+              Reset Checks
+            </button>
+          </div>
+        </div>
+
+        <!-- Grouped by Aisle / Department -->
+        <div id="aislesContainer" style="display: flex; flex-direction: column; gap: 14px;">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div id="shoppingEmptyNotice" class="empty-state" style="display: none;">
+          <div class="empty-state-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          </div>
+          <h3>No Meals Planned Yet</h3>
+          <p>Head to the Weekly Planner to assign meals for the week, and your grocery list will automatically populate here!</p>
+          <button class="btn btn-primary btn-sm" onclick="switchTab('planner')">Go to Weekly Planner</button>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Quick Add & Pantry Essentials -->
+      <aside class="shopping-sidebar">
+        <!-- Quick Add Custom Item -->
+        <div class="sidebar-card">
+          <div class="sidebar-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Custom Household Item
+          </div>
+          <form class="add-item-form" onsubmit="handleCustomItemSubmit(event)">
+            <input type="text" id="customItemName" class="form-input" placeholder="e.g. Whole Milk, Goldfish, Apples" required>
+            <input type="text" id="customItemQty" class="form-input" placeholder="Quantity (e.g. 2 gallons, 1 box)">
+            <select id="customItemCategory" class="form-select">
+              <option value="Produce">Produce & Fruit</option>
+              <option value="Dairy & Refrigerated">Dairy & Eggs</option>
+              <option value="Meat & Seafood">Meat & Seafood</option>
+              <option value="Pantry & Grains" selected>Pantry & Snacks</option>
+              <option value="Frozen">Frozen Foods</option>
+              <option value="Household & Other">Household & Other</option>
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm" style="margin-top: 4px;">
+              + Add to Grocery List
+            </button>
+          </form>
+        </div>
+
+        <!-- Pantry Check Guide -->
+        <div class="sidebar-card" style="background: #f8fafc;">
+          <div class="sidebar-title" style="color: #334155;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Smart Pantry Pro-Tip
+          </div>
+          <p style="font-size: 12px; color: var(--text-muted); line-height: 1.45;">
+            Before ordering online, tap <strong>"In Pantry"</strong> next to spices, oils, rice, or condiments you already have stocked at home. That excludes them so you only buy what you need!
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- MAIN VIEW 3: RECIPE LIBRARY -->
+    <section id="view-library" class="library-view" style="display: none;">
+      <div class="library-filter-bar">
+        <div class="search-row">
+          <div class="search-input-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="recipeSearchInput" class="search-input" placeholder="Search meals, ingredients (chicken, beef, pasta)..." oninput="filterRecipes()">
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openNewRecipeModal('import')" title="Upload a screenshot, photo, or PDF recipe card to extract automatically">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Import PDF / Screenshot
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="openNewRecipeModal('manual')" title="Type in recipe details manually">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            + Add Manually
+          </button>
+        </div>
+
+        <div class="filter-tags-group">
+          <span class="filter-label">Quick Filters:</span>
+          <button class="filter-chip active" data-filter="all" onclick="setRecipeFilter('all', this)">All Meals</button>
+          <button class="filter-chip" data-filter="under25" onclick="setRecipeFilter('under25', this)">⚡️ &lt; 25 Mins</button>
+          <button class="filter-chip" data-filter="highprotein" onclick="setRecipeFilter('highprotein', this)">💪 40g+ Protein</button>
+          <button class="filter-chip" data-filter="onepan" onclick="setRecipeFilter('onepan', this)">🍳 Sheet Pan &amp; 1-Pot</button>
+          <button class="filter-chip" data-filter="slowcooker" onclick="setRecipeFilter('slowcooker', this)">🍲 Slow Cooker</button>
+          <button class="filter-chip" data-filter="custom" onclick="setRecipeFilter('custom', this)">⭐️ My Saved Favorites</button>
+        </div>
+      </div>
+
+      <div class="recipes-catalog-grid" id="recipesCatalogGrid">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: MEAL SELECTOR FOR A DAY -->
+  <div class="modal-overlay" id="mealSelectorModal" role="dialog" aria-modal="true">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="selectorModalTitle">Pick Dinner for Monday</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Showing kid-friendly, high-protein family meals</div>
+        </div>
+        <button class="modal-close-btn" onclick="closeMealSelectorModal()" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap: 12px;">
+        <input type="text" id="selectorSearchInput" class="form-input" placeholder="Type to filter recipes..." oninput="filterModalSelectorList()">
+        
+        <div id="selectorRecipesList" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" onclick="closeMealSelectorModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RECIPE DETAIL & PICKY-EATER TIPS -->
+  <div class="modal-overlay" id="recipeDetailModal" role="dialog" aria-modal="true">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="detailRecipeTitle">Recipe Name</div>
+          <div style="font-size: 12px; color: var(--primary); font-weight: 600;" id="detailRecipeCategory">Dinner</div>
+        </div>
+        <button class="modal-close-btn" onclick="closeRecipeDetailModal()" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="recipe-meta-grid">
+          <div>
+            <div class="meta-box-label">Protein</div>
+            <div class="meta-box-val" id="detailProteinVal">40g / serv</div>
+          </div>
+          <div>
+            <div class="meta-box-label">Total Time</div>
+            <div class="meta-box-val" id="detailTimeVal">25 mins</div>
+          </div>
+          <div>
+            <div class="meta-box-label">Kid Approval</div>
+            <div class="meta-box-val" id="detailKidVal">10/10</div>
+          </div>
+        </div>
+
+        <!-- Picky Kid Strategy Callout -->
+        <div class="picky-callout">
+          <strong>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Picky Eater Strategy &amp; Customization:
+          </strong>
+          <span id="detailPickyTip">Tip goes here</span>
+        </div>
+
+        <!-- Ingredients List scaled -->
+        <div>
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">
+            Ingredients for <span id="detailServingsCount">6</span> Servings:
+          </div>
+          <div class="ingredients-checklist" id="detailIngredientsList">
+            <!-- List -->
+          </div>
+        </div>
+
+        <!-- Cooking Instructions -->
+        <div>
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">
+            Quick Weeknight Instructions:
+          </div>
+          <div id="detailInstructions" style="font-size: 13px; color: var(--text); line-height: 1.5; white-space: pre-line; background: #fafaf9; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+            Instructions here
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" onclick="closeRecipeDetailModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD OR IMPORT CUSTOM FAMILY RECIPE (PDF / SCREENSHOT / MANUAL) -->
+  <div class="modal-overlay" id="newRecipeModal" role="dialog" aria-modal="true">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="newRecipeModalHeading">Add or Import Recipe</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Extract from recipe screenshots &amp; PDFs or type manually</div>
+        </div>
+        <button class="modal-close-btn" onclick="closeNewRecipeModal()" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Import vs Manual Tabs -->
+      <div class="modal-nav-tabs">
+        <button type="button" class="modal-nav-tab active" id="modalNavTabImport" onclick="setRecipeModalMode('import')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Import PDF / Screenshot
+        </button>
+        <button type="button" class="modal-nav-tab" id="modalNavTabManual" onclick="setRecipeModalMode('manual')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Manual Entry
+        </button>
+      </div>
+
+      <form onsubmit="handleNewRecipeSubmit(event)">
+        <div class="modal-body">
+          <!-- IMPORT SECTION (Shown in 'import' mode) -->
+          <div id="importSectionPanel" style="display: flex; flex-direction: column; gap: 12px;">
+            <input type="file" id="recipeFileInput" accept="image/*,application/pdf" style="display:none;" onchange="handleRecipeFileSelected(this.files)">
+
+            <!-- Drag & Drop Zone -->
+            <div class="import-dropzone" id="importDropzone" onclick="triggerRecipeFileInput()">
+              <div class="import-icon-stack">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="dropzone-title">Upload or Drop Recipe Screenshot or PDF</div>
+              <div class="dropzone-desc">
+                Drop your phone screenshot, cookbook photo, Pinterest image, or digital PDF recipe card here to extract the meal details automatically.
+              </div>
+              <div class="dropzone-shortcuts" onclick="event.stopPropagation();">
+                <span class="shortcut-chip" style="cursor: pointer;" onclick="loadSampleRecipe('screenshot')">📸 Test Sample Screenshot</span>
+                <span class="shortcut-chip" style="cursor: pointer;" onclick="loadSampleRecipe('pdf')">📄 Test Sample PDF Card</span>
+                <span class="shortcut-chip" style="cursor: pointer;" onclick="pasteFromClipboard()">📋 Paste Screenshot (Ctrl+V)</span>
+              </div>
+            </div>
+
+            <!-- OCR / Processing Progress Box -->
+            <div id="importProgressBox" class="import-progress-box" style="display: none;">
+              <div class="progress-status-text">
+                <span id="importStatusLabel">Reading document...</span>
+                <span id="importPercentLabel">0%</span>
+              </div>
+              <div class="progress-bar-wrap">
+                <div class="progress-bar-fill" id="importProgressBar"></div>
+              </div>
+            </div>
+
+            <!-- File Preview Box -->
+            <div id="filePreviewBox" class="preview-thumbnail-box" style="display: none;">
+              <div id="previewThumbHolder"></div>
+              <div style="flex-grow: 1; overflow: hidden;">
+                <div id="previewFileName" style="font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">recipe.png</div>
+                <div id="previewFileType" style="font-size: 11px; color: var(--text-muted);">Image Screenshot · Extracted with OCR</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearSelectedFile(event)" title="Clear and pick another file">
+                Clear
+              </button>
+            </div>
+
+            <!-- Raw Extracted Text Accordion -->
+            <details id="rawTextAccordion" class="raw-text-accordion" style="display: none;">
+              <summary class="raw-text-summary">View Raw Extracted Text</summary>
+              <div class="raw-text-content" id="rawTextContent"></div>
+            </details>
+
+            <div id="parseSuccessNotice" style="display: none; font-size: 12px; color: var(--primary); background: var(--primary-light); border: 1px solid var(--primary-border); border-radius: var(--radius-sm); padding: 8px 12px; align-items: center; gap: 6px;">
+              <span>✨</span>
+              <span><strong>Recipe parsed!</strong> Review the ingredients, protein estimate, and kid notes below before saving.</span>
+            </div>
+          </div>
+
+          <!-- COMMON / EDITABLE RECIPE FORM FIELDS -->
+          <div style="border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Meal / Recipe Name *</label>
+              <input type="text" id="newMealName" class="form-input" placeholder="e.g. Sheet Pan Lemon Herb Chicken &amp; Potatoes" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+              <div>
+                <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Est. Protein (g)</label>
+                <input type="number" id="newMealProtein" class="form-input" value="38" min="5" max="100" title="Grams of protein per serving">
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Prep (mins)</label>
+                <input type="number" id="newMealPrepTime" class="form-input" value="12" min="1" max="120">
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Cook (mins)</label>
+                <input type="number" id="newMealCookTime" class="form-input" value="18" min="1" max="300">
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div>
+                <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Category / Style</label>
+                <select id="newMealCategory" class="form-select">
+                  <option value="Sheet Pan Favorite" selected>Sheet Pan Favorite</option>
+                  <option value="Quick Skillet">Quick Skillet / One-Pot</option>
+                  <option value="Customizable Buffet">Customizable / Taco Bar</option>
+                  <option value="Slow Cooker">Slow Cooker / Set &amp; Forget</option>
+                  <option value="Family Comfort">Family Comfort Food</option>
+                  <option value="Kid Pizza Night">Pizza &amp; Fun Night</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Picky Eater Tip / Kid Serving Note</label>
+                <input type="text" id="newMealPickyTip" class="form-input" placeholder="e.g. Serve sauce on the side; keep veggies separate">
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">
+                Ingredients for 6 servings (one per line, format: Item | Department | Amount)
+              </label>
+              <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">
+                Example: Boneless Chicken Breasts | Meat &amp; Seafood | 2.5 lbs<br>
+                Departments: Produce, Meat &amp; Seafood, Dairy &amp; Refrigerated, Pantry &amp; Grains, Frozen
+              </div>
+              <textarea id="newMealIngredients" class="form-input" rows="5" placeholder="Chicken Breasts | Meat & Seafood | 2.5 lbs
+Broccoli florets | Produce | 2 heads
+Jasmine rice | Pantry & Grains | 2 cups" required style="resize: vertical; font-family: inherit; font-size: 12px;"></textarea>
+            </div>
+
+            <div>
+              <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Cooking Instructions (Optional)</label>
+              <textarea id="newMealInstructions" class="form-input" rows="3" placeholder="Step 1: Preheat oven to 400°F...
+Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; font-family: inherit; font-size: 12px;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeNewRecipeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Recipe to Library</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST FEEDBACK -->
+  <div class="toast-banner" id="toastBanner">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toastMessage">List copied to clipboard!</span>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       DATA: PRE-LOADED CURATED HIGH-PROTEIN, KID-APPROVED FAMILY RECIPES
+       Specially targeted for a busy family of 6 (2 adults + 4 kids with picky palates)
+       ========================================================================== */
+    const DEFAULT_RECIPES = [
+      {
+        id: "rec_1",
+        name: "Crispy Parmesan Chicken Tenders & Sweet Potato Fries",
+        category: "Sheet Pan Favorite",
+        protein: 44,
+        prepTime: 15,
+        cookTime: 18,
+        kidScore: "10/10",
+        tags: ["under25", "highprotein", "onepan"],
+        pickyTip: "Bake a few tenders with light seasoning for ultra-picky kids. Cut sweet potatoes into shoestring fries so they crisp up fast like fast food!",
+        instructions: "1. Heat oven to 425°F. Toss sweet potato wedges in olive oil, salt, and bake on sheet 1 for 10 mins.\n2. Dip chicken tenders in beaten egg, then press into mix of panko, grated parmesan, garlic powder & paprika.\n3. Add chicken to sheet pan and bake 15-18 mins until 165°F and golden crispy.\n4. Serve with honey-mustard or ranch dipping cups.",
+        ingredients: [
+          { name: "Chicken breast tenderloins", dept: "Meat & Seafood", qtyBase: 2.5, unit: "lbs" },
+          { name: "Panko breadcrumbs", dept: "Pantry & Grains", qtyBase: 1.5, unit: "cups" },
+          { name: "Grated Parmesan cheese", dept: "Dairy & Refrigerated", qtyBase: 0.75, unit: "cup" },
+          { name: "Eggs", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "large" },
+          { name: "Sweet potatoes", dept: "Produce", qtyBase: 4, unit: "medium" },
+          { name: "Olive oil", dept: "Pantry & Grains", qtyBase: 2, unit: "tbsp" },
+          { name: "Garlic powder & paprika", dept: "Pantry & Grains", qtyBase: 1, unit: "tsp each" }
+        ]
+      },
+      {
+        id: "rec_2",
+        name: "Build-Your-Own Turkey & Black Bean Taco Bowls",
+        category: "Customizable Buffet",
+        protein: 40,
+        prepTime: 10,
+        cookTime: 12,
+        kidScore: "10/10",
+        tags: ["under25", "highprotein", "onepan"],
+        pickyTip: "The golden rule of picky eaters: deconstructed serving! Let kids dish up their own chips, meat, and shredded cheese with zero veggies touching if they prefer.",
+        instructions: "1. Brown lean ground turkey in a large skillet with mild taco seasoning and drained black beans.\n2. Warm jasmine or brown rice.\n3. Set out individual bowls with toppings: shredded cheese, diced avocado, mild salsa, and Greek yogurt (acting as high-protein sour cream).\n4. Everyone builds their own bowl or uses tortilla chips as scoops.",
+        ingredients: [
+          { name: "Lean ground turkey (93/7)", dept: "Meat & Seafood", qtyBase: 2.0, unit: "lbs" },
+          { name: "Canned black beans", dept: "Pantry & Grains", qtyBase: 2, unit: "cans (15oz)" },
+          { name: "Mild taco seasoning", dept: "Pantry & Grains", qtyBase: 2, unit: "packets" },
+          { name: "Jasmine rice", dept: "Pantry & Grains", qtyBase: 2, unit: "cups" },
+          { name: "Shredded cheddar-jack cheese", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "cups" },
+          { name: "Mild salsa", dept: "Pantry & Grains", qtyBase: 1, unit: "jar (16oz)" },
+          { name: "Avocados", dept: "Produce", qtyBase: 3, unit: "ripe" },
+          { name: "Plain Greek yogurt (sour cream swap)", dept: "Dairy & Refrigerated", qtyBase: 1.5, unit: "cups" }
+        ]
+      },
+      {
+        id: "rec_3",
+        name: "One-Pot High-Protein Cheeseburger Macaroni",
+        category: "Comfort Food",
+        protein: 45,
+        prepTime: 10,
+        cookTime: 18,
+        kidScore: "10/10",
+        tags: ["under25", "highprotein", "onepan"],
+        pickyTip: "Kids love this just like boxed macaroni helper, but blending cottage cheese into the sauce makes it silky smooth with over 45g of protein without tasting 'healthy'.",
+        instructions: "1. In a large Dutch oven, brown lean ground beef with garlic powder and onion powder. Drain fat.\n2. Stir in tomato paste, low-sodium beef broth, and protein macaroni.\n3. Bring to boil, cover and simmer 9 mins until pasta is al dente.\n4. Stir in smooth blended cottage cheese and sharp cheddar until gooey and creamy.",
+        ingredients: [
+          { name: "90% Lean ground beef", dept: "Meat & Seafood", qtyBase: 2.0, unit: "lbs" },
+          { name: "High-protein elbow pasta (Barilla+ or Banza)", dept: "Pantry & Grains", qtyBase: 16, unit: "oz" },
+          { name: "Low-fat cottage cheese (blended smooth)", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "cups" },
+          { name: "Sharp cheddar cheese (shredded)", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "cups" },
+          { name: "Tomato paste", dept: "Pantry & Grains", qtyBase: 2, unit: "tbsp" },
+          { name: "Low-sodium beef broth", dept: "Pantry & Grains", qtyBase: 4, unit: "cups" },
+          { name: "Garlic powder", dept: "Pantry & Grains", qtyBase: 1, unit: "tsp" }
+        ]
+      },
+      {
+        id: "rec_4",
+        name: "Sheet Pan Honey-Mustard Chicken & Crispy Broccoli",
+        category: "Quick Weeknight",
+        protein: 42,
+        prepTime: 10,
+        cookTime: 20,
+        kidScore: "9.5/10",
+        tags: ["under25", "highprotein", "onepan"],
+        pickyTip: "Keep broccoli florets bite-sized and roasted with a tiny dusting of parmesan to make them nutty and crisp. Keep sauce on the side for dip-only kids.",
+        instructions: "1. Heat oven to 400°F. Cut chicken breasts into tender cutlets.\n2. Whisk honey, Dijon mustard, and olive oil in a small bowl.\n3. Arrange chicken, broccoli florets, and baby potatoes on sheet pan.\n4. Brush honey mustard over chicken; roast 20 mins until chicken is cooked through.",
+        ingredients: [
+          { name: "Boneless chicken breasts", dept: "Meat & Seafood", qtyBase: 2.5, unit: "lbs" },
+          { name: "Fresh broccoli florets", dept: "Produce", qtyBase: 3, unit: "large heads" },
+          { name: "Baby gold potatoes (halved)", dept: "Produce", qtyBase: 1.5, unit: "lbs" },
+          { name: "Honey", dept: "Pantry & Grains", qtyBase: 3, unit: "tbsp" },
+          { name: "Dijon mustard", dept: "Pantry & Grains", qtyBase: 3, unit: "tbsp" },
+          { name: "Olive oil", dept: "Pantry & Grains", qtyBase: 2, unit: "tbsp" }
+        ]
+      },
+      {
+        id: "rec_5",
+        name: "Slow Cooker Sweet Teriyaki Pulled Chicken & Edamame Bowls",
+        category: "Set & Forget",
+        protein: 38,
+        prepTime: 10,
+        cookTime: 240,
+        kidScore: "9.8/10",
+        tags: ["slowcooker", "highprotein"],
+        pickyTip: "Sweet teriyaki is naturally loved by young palates. Edamame beans are fun for kids to pop and add extra clean protein alongside fluffy jasmine rice.",
+        instructions: "1. Place chicken breasts in slow cooker with soy sauce, honey, minced garlic, and a splash of rice vinegar.\n2. Cook on Low 4-5 hours (or High 2.5 hours). Shred with two forks.\n3. Thicken sauce with cornstarch slurry if desired.\n4. Serve over steamed jasmine rice with warm shelled edamame.",
+        ingredients: [
+          { name: "Boneless chicken breasts", dept: "Meat & Seafood", qtyBase: 2.5, unit: "lbs" },
+          { name: "Low-sodium soy sauce", dept: "Pantry & Grains", qtyBase: 0.5, unit: "cup" },
+          { name: "Honey", dept: "Pantry & Grains", qtyBase: 0.33, unit: "cup" },
+          { name: "Garlic cloves (minced)", dept: "Produce", qtyBase: 3, unit: "cloves" },
+          { name: "Jasmine rice", dept: "Pantry & Grains", qtyBase: 2.5, unit: "cups" },
+          { name: "Frozen shelled edamame", dept: "Frozen", qtyBase: 16, unit: "oz bag" }
+        ]
+      },
+      {
+        id: "rec_6",
+        name: "High-Protein Flatbread Personal Pizzas & Apple Slices",
+        category: "Kid Pizza Night",
+        protein: 36,
+        prepTime: 12,
+        cookTime: 10,
+        kidScore: "10/10",
+        tags: ["under25", "highprotein"],
+        pickyTip: "Every child tops their own flatbread! Use whole wheat lavash or protein flatbreads loaded with part-skim mozzarella and turkey pepperoni.",
+        instructions: "1. Preheat oven to 425°F.\n2. Place flatbreads or whole wheat pitas on baking sheets.\n3. Spoon on pizza sauce, then top generously with shredded mozzarella, turkey pepperoni, or diced pre-cooked chicken.\n4. Bake 8-10 mins until cheese is bubbling and crust is crunchy. Serve with crisp apple slices.",
+        ingredients: [
+          { name: "Whole wheat pita or flatbreads", dept: "Pantry & Grains", qtyBase: 6, unit: "count" },
+          { name: "Turkey pepperoni slices", dept: "Meat & Seafood", qtyBase: 6, unit: "oz" },
+          { name: "Part-skim shredded mozzarella", dept: "Dairy & Refrigerated", qtyBase: 3, unit: "cups" },
+          { name: "Pizza / Marinara sauce", dept: "Pantry & Grains", qtyBase: 1.5, unit: "cups" },
+          { name: "Honeycrisp or Gala apples", dept: "Produce", qtyBase: 4, unit: "large" }
+        ]
+      },
+      {
+        id: "rec_7",
+        name: "Tender Flank Steak Fajita Strips with Warm Tortillas",
+        category: "Weekend Grill / Sizzle",
+        protein: 42,
+        prepTime: 15,
+        cookTime: 12,
+        kidScore: "9.5/10",
+        tags: ["under25", "highprotein"],
+        pickyTip: "Flank steak cooked medium and sliced paper-thin against the grain is very easy for kids to chew. Keep peppers and onions on the adult side of the platter.",
+        instructions: "1. Season flank steak with lime juice, cumin, garlic, and mild chili powder.\n2. Sear on a screaming hot skillet or outdoor grill 4-5 mins per side. Rest 8 mins, then slice thin against grain.\n3. Sauté bell pepper strips and onions in the same skillet.\n4. Warm soft flour tortillas and assemble with shredded Monterey jack.",
+        ingredients: [
+          { name: "Flank steak or sirloin", dept: "Meat & Seafood", qtyBase: 2.2, unit: "lbs" },
+          { name: "Bell peppers (mixed colors)", dept: "Produce", qtyBase: 4, unit: "medium" },
+          { name: "Yellow onion", dept: "Produce", qtyBase: 1, unit: "large" },
+          { name: "Small flour tortillas", dept: "Pantry & Grains", qtyBase: 12, unit: "pack" },
+          { name: "Shredded Monterey Jack", dept: "Dairy & Refrigerated", qtyBase: 1.5, unit: "cups" },
+          { name: "Limes", dept: "Produce", qtyBase: 2, unit: "count" }
+        ]
+      },
+      {
+        id: "rec_8",
+        name: "Baked Turkey Meatballs in Marinara with Protein Spaghetti",
+        category: "Classic Italian",
+        protein: 46,
+        prepTime: 15,
+        cookTime: 20,
+        kidScore: "10/10",
+        tags: ["highprotein", "onepan"],
+        pickyTip: "Ground turkey meatballs made with parmesan and egg stay juicy and tender. Mix marinara into the noodles or keep plain butter noodles for picky ones.",
+        instructions: "1. Mix ground turkey, breadcrumbs, grated parmesan, egg, garlic powder, and salt. Roll into ~20 meatballs.\n2. Bake meatballs at 400°F for 18 mins until browned.\n3. Boil Barilla Protein+ spaghetti in salted water.\n4. Toss hot meatballs into warm marinara sauce and serve over spaghetti with extra parmesan.",
+        ingredients: [
+          { name: "93% Lean ground turkey", dept: "Meat & Seafood", qtyBase: 2.2, unit: "lbs" },
+          { name: "Barilla Protein+ Spaghetti", dept: "Pantry & Grains", qtyBase: 16, unit: "oz" },
+          { name: "Marinara sauce", dept: "Pantry & Grains", qtyBase: 2, unit: "jars (24oz)" },
+          { name: "Grated Parmesan cheese", dept: "Dairy & Refrigerated", qtyBase: 0.75, unit: "cup" },
+          { name: "Italian breadcrumbs", dept: "Pantry & Grains", qtyBase: 0.75, unit: "cup" },
+          { name: "Eggs", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "large" }
+        ]
+      },
+      {
+        id: "rec_9",
+        name: "Slow Cooker Honey-BBQ Pulled Chicken Sliders & Sweet Corn",
+        category: "Crowd Pleaser",
+        protein: 39,
+        prepTime: 8,
+        cookTime: 240,
+        kidScore: "10/10",
+        tags: ["slowcooker", "highprotein"],
+        pickyTip: "Slider-sized brioche or whole wheat buns make dinner feel fun and manageable for little hands. Pick a mild honey-sweetened BBQ sauce.",
+        instructions: "1. Place chicken breasts in slow cooker with honey-BBQ sauce and 2 tbsp apple cider vinegar.\n2. Cook on Low 4 hours until fork tender; shred thoroughly.\n3. Steam sweet corn on the cob.\n4. Spoon pulled chicken onto slider buns and serve warm.",
+        ingredients: [
+          { name: "Boneless chicken breasts", dept: "Meat & Seafood", qtyBase: 2.5, unit: "lbs" },
+          { name: "Honey BBQ sauce (low-sugar/clean)", dept: "Pantry & Grains", qtyBase: 1.5, unit: "cups" },
+          { name: "Slider buns (brioche or wheat)", dept: "Pantry & Grains", qtyBase: 12, unit: "pack" },
+          { name: "Sweet corn on the cob (or frozen)", dept: "Produce", qtyBase: 6, unit: "ears" },
+          { name: "Butter", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "tbsp" }
+        ]
+      },
+      {
+        id: "rec_10",
+        name: "Crispy Salmon Bites & Jasmine Rice with Cucumber Sticks",
+        category: "Brain Food / Healthy Fish",
+        protein: 37,
+        prepTime: 12,
+        cookTime: 12,
+        kidScore: "9.3/10",
+        tags: ["under25", "highprotein"],
+        pickyTip: "Cutting salmon into bite-sized 'nuggets' coated in panko takes away the fish intimidation factor completely! Crunchy, buttery, and kid-tested.",
+        instructions: "1. Cut skinless salmon fillets into 1-inch cubes.\n2. Toss in melted butter, then roll in seasoned panko breadcrumbs.\n3. Air fry or bake at 400°F for 10-12 mins until crunchy.\n4. Serve alongside steamed jasmine rice and crisp cucumber sticks with dipping ranch.",
+        ingredients: [
+          { name: "Wild salmon fillets (skinless)", dept: "Meat & Seafood", qtyBase: 2.2, unit: "lbs" },
+          { name: "Panko breadcrumbs", dept: "Pantry & Grains", qtyBase: 1, unit: "cup" },
+          { name: "Butter (melted)", dept: "Dairy & Refrigerated", qtyBase: 3, unit: "tbsp" },
+          { name: "Jasmine rice", dept: "Pantry & Grains", qtyBase: 2, unit: "cups" },
+          { name: "English cucumbers", dept: "Produce", qtyBase: 2, unit: "large" }
+        ]
+      },
+      {
+        id: "rec_11",
+        name: "Creamy Garlic Parmesan Chicken & Penne (High-Protein Alfredo)",
+        category: "Guilt-Free Pasta",
+        protein: 43,
+        prepTime: 12,
+        cookTime: 18,
+        kidScore: "9.8/10",
+        tags: ["under25", "highprotein", "onepan"],
+        pickyTip: "Instead of heavy cream, the sauce uses blended cottage cheese + bone broth + parmesan. Tastes just like restaurant Alfredo, with 43g protein!",
+        instructions: "1. Sear seasoned chicken breast cutlets in skillet until golden; slice into bite-sized strips.\n2. Boil Barilla Protein+ penne.\n3. In a blender, buzz cottage cheese, garlic, warm broth, and parmesan until velvety.\n4. Combine pasta, sauce, and chicken in the skillet on low heat until warmed through.",
+        ingredients: [
+          { name: "Boneless chicken breasts", dept: "Meat & Seafood", qtyBase: 2.2, unit: "lbs" },
+          { name: "Barilla Protein+ Penne", dept: "Pantry & Grains", qtyBase: 16, unit: "oz" },
+          { name: "Low-fat cottage cheese (blended)", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "cups" },
+          { name: "Chicken bone broth", dept: "Pantry & Grains", qtyBase: 1, unit: "cup" },
+          { name: "Grated Parmesan cheese", dept: "Dairy & Refrigerated", qtyBase: 1, unit: "cup" },
+          { name: "Baby spinach (optional fold-in)", dept: "Produce", qtyBase: 3, unit: "cups" }
+        ]
+      },
+      {
+        id: "rec_12",
+        name: "Greek Lemon-Herb Chicken Strips & Tzatziki Rice Bowls",
+        category: "Fresh & Healthy",
+        protein: 41,
+        prepTime: 12,
+        cookTime: 15,
+        kidScore: "9.2/10",
+        tags: ["under25", "highprotein"],
+        pickyTip: "Deconstruct the bowl! Kids can eat the tender lemony chicken cubes plain or dipped in cool tzatziki yogurt alongside cucumbers and pita triangles.",
+        instructions: "1. Cut chicken into tenders and toss with lemon juice, oregano, olive oil, and garlic.\n2. Cook in a skillet 6-7 mins until lightly charred and juicy.\n3. Stir cucumber and dill into Greek yogurt for quick tzatziki.\n4. Serve chicken with rice, cucumbers, feta crumbles, and pita bread.",
+        ingredients: [
+          { name: "Boneless chicken breasts", dept: "Meat & Seafood", qtyBase: 2.5, unit: "lbs" },
+          { name: "Lemons", dept: "Produce", qtyBase: 2, unit: "count" },
+          { name: "Jasmine rice", dept: "Pantry & Grains", qtyBase: 2, unit: "cups" },
+          { name: "Plain Greek yogurt", dept: "Dairy & Refrigerated", qtyBase: 1.5, unit: "cups" },
+          { name: "English cucumbers", dept: "Produce", qtyBase: 2, unit: "large" },
+          { name: "Feta cheese crumbles", dept: "Dairy & Refrigerated", qtyBase: 0.5, unit: "cup" },
+          { name: "Pita bread", dept: "Pantry & Grains", qtyBase: 1, unit: "pack" }
+        ]
+      },
+      {
+        id: "rec_13",
+        name: "High-Protein Breakfast-for-Dinner: Fluffy Pancakes & Turkey Bacon",
+        category: "Ultimate Kid Cheer",
+        protein: 36,
+        prepTime: 10,
+        cookTime: 15,
+        kidScore: "10/10",
+        tags: ["under25", "highprotein"],
+        pickyTip: "Cottage cheese and eggs blended right into oat pancake batter makes them rich, fluffy, and undetectable to kids! An instant weekly morale booster.",
+        instructions: "1. In a blender, combine rolled oats, cottage cheese, eggs, baking powder, and vanilla until smooth.\n2. Pour batter onto hot buttered griddle; flip when bubbles appear.\n3. Crisp turkey bacon in oven or skillet.\n4. Serve with real maple syrup and fresh strawberries or blueberries.",
+        ingredients: [
+          { name: "Rolled oats", dept: "Pantry & Grains", qtyBase: 2.5, unit: "cups" },
+          { name: "Low-fat cottage cheese", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "cups" },
+          { name: "Eggs", dept: "Dairy & Refrigerated", qtyBase: 6, unit: "large" },
+          { name: "Turkey bacon", dept: "Meat & Seafood", qtyBase: 12, unit: "slices" },
+          { name: "Fresh strawberries & blueberries", dept: "Produce", qtyBase: 2, unit: "pints" },
+          { name: "Pure maple syrup", dept: "Pantry & Grains", qtyBase: 1, unit: "bottle" }
+        ]
+      },
+      {
+        id: "rec_14",
+        name: "20-Minute Sweet Korean Beef & Broccoli Rice Bowls",
+        category: "Quick Skillet",
+        protein: 38,
+        prepTime: 8,
+        cookTime: 12,
+        kidScore: "9.7/10",
+        tags: ["under25", "highprotein", "onepan"],
+        pickyTip: "The sweet brown sugar and garlic sauce clings to the ground beef, making it an easy favorite for kids who struggle with tough steak.",
+        instructions: "1. Brown 90% lean ground beef in a skillet; drain excess liquid.\n2. Whisk low-sodium soy sauce, brown sugar, garlic, and sesame oil.\n3. Pour sauce over beef and simmer 3 mins until glazed.\n4. Steam small broccoli florets and serve over warm rice.",
+        ingredients: [
+          { name: "90% Lean ground beef", dept: "Meat & Seafood", qtyBase: 2.0, unit: "lbs" },
+          { name: "Fresh broccoli florets", dept: "Produce", qtyBase: 3, unit: "heads" },
+          { name: "Low-sodium soy sauce", dept: "Pantry & Grains", qtyBase: 0.5, unit: "cup" },
+          { name: "Brown sugar or honey", dept: "Pantry & Grains", qtyBase: 0.33, unit: "cup" },
+          { name: "Sesame oil", dept: "Pantry & Grains", qtyBase: 1.5, unit: "tbsp" },
+          { name: "Jasmine rice", dept: "Pantry & Grains", qtyBase: 2.5, unit: "cups" }
+        ]
+      }
+    ];
+
+    // DAYS OF THE WEEK
+    const DAYS = [
+      { key: "mon", label: "Monday", tag: "Busy Start" },
+      { key: "tue", label: "Tuesday", tag: "Taco / Fast" },
+      { key: "wed", label: "Wednesday", tag: "Midweek Hump" },
+      { key: "thu", label: "Thursday", tag: "Quick Prep" },
+      { key: "fri", label: "Friday", tag: "Fun Night" },
+      { key: "sat", label: "Saturday", tag: "Family Time" },
+      { key: "sun", label: "Sunday", tag: "Slow & Easy" }
+    ];
+
+    // STATE
+    let allRecipes = [];
+    let weeklyPlan = {}; // dayKey -> recipeId
+    let customShoppingItems = []; // { id, name, qty, dept, checked, inPantry }
+    let shoppingPantryOverrides = {}; // itemKey -> boolean
+    let shoppingCheckedState = {}; // itemKey -> boolean
+    let currentServings = 6;
+    let selectedDayForModal = null;
+    let currentLibraryFilter = "all";
+
+    // INIT
+    function initApp() {
+      // Load saved state or default
+      try {
+        const savedCustom = localStorage.getItem("ft_custom_recipes");
+        allRecipes = savedCustom ? [...DEFAULT_RECIPES, ...JSON.parse(savedCustom)] : [...DEFAULT_RECIPES];
+
+        const savedPlan = localStorage.getItem("ft_weekly_plan");
+        if (savedPlan) {
+          weeklyPlan = JSON.parse(savedPlan);
+        } else {
+          // Default initial high-protein rotation
+          weeklyPlan = {
+            mon: "rec_1", // Chicken Tenders
+            tue: "rec_2", // Turkey Taco Bowls
+            wed: "rec_3", // Cheeseburger Mac
+            thu: "rec_4", // Sheet Pan Honey-Mustard Chicken
+            fri: "rec_6", // Flatbread Pizzas
+            sat: "rec_7", // Flank Steak Fajitas
+            sun: "rec_9"  // Slow Cooker BBQ Sliders
+          };
+        }
+
+        const savedCustomItems = localStorage.getItem("ft_custom_shopping");
+        if (savedCustomItems) {
+          customShoppingItems = JSON.parse(savedCustomItems);
+        } else {
+          customShoppingItems = [
+            { id: "c1", name: "Whole Milk for kids", qty: "2 gallons", dept: "Dairy & Refrigerated", checked: false, inPantry: false },
+            { id: "c2", name: "School lunch fruit (Bananas / Clementines)", qty: "1 bundle", dept: "Produce", checked: false, inPantry: false },
+            { id: "c3", name: "Kid snacks (Goldfish crackers)", qty: "1 box", dept: "Pantry & Grains", checked: false, inPantry: false }
+          ];
+        }
+
+        const savedPantry = localStorage.getItem("ft_pantry_items");
+        if (savedPantry) shoppingPantryOverrides = JSON.parse(savedPantry);
+
+        const savedChecked = localStorage.getItem("ft_checked_items");
+        if (savedChecked) shoppingCheckedState = JSON.parse(savedChecked);
+
+        const savedServings = localStorage.getItem("ft_servings");
+        if (savedServings) {
+          currentServings = parseInt(savedServings, 10);
+          const sel = document.getElementById("servingsSelect");
+          if (sel) sel.value = currentServings;
+        }
+      } catch (e) {
+        console.error("Storage error:", e);
+        allRecipes = [...DEFAULT_RECIPES];
+      }
+
+      renderAllViews();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("ft_weekly_plan", JSON.stringify(weeklyPlan));
+        localStorage.setItem("ft_custom_shopping", JSON.stringify(customShoppingItems));
+        localStorage.setItem("ft_pantry_items", JSON.stringify(shoppingPantryOverrides));
+        localStorage.setItem("ft_checked_items", JSON.stringify(shoppingCheckedState));
+        localStorage.setItem("ft_servings", currentServings);
+      } catch (e) {
+        console.warn("Storage save failed:", e);
+      }
+    }
+
+    function renderAllViews() {
+      renderDaysGrid();
+      renderMetrics();
+      renderShoppingList();
+      renderLibrary();
+    }
+
+    /* ==========================================================================
+       VIEW: PLANNER
+       ========================================================================== */
+    function renderDaysGrid() {
+      const container = document.getElementById("daysGridContainer");
+      if (!container) return;
+
+      let plannedCount = 0;
+
+      container.innerHTML = DAYS.map(day => {
+        const recipeId = weeklyPlan[day.key];
+        const recipe = allRecipes.find(r => r.id === recipeId);
+
+        if (recipe) plannedCount++;
+
+        let contentHtml = "";
+
+        if (recipe) {
+          contentHtml = `
+            <div class="meal-card-content">
+              <span class="meal-category-tag">${recipe.category || "Dinner"}</span>
+              <div class="meal-title-link" onclick="openRecipeDetail('${recipe.id}')" title="Click to view full recipe & instructions">
+                ${recipe.name}
+              </div>
+
+              <div class="badges-row">
+                <span class="pill-badge pill-protein">
+                  💪 ${recipe.protein}g protein
+                </span>
+                <span class="pill-badge pill-time">
+                  ⏱ ${recipe.prepTime + ((recipe.tags && recipe.tags.includes('slowcooker')) ? 10 : recipe.cookTime)}m
+                </span>
+                <span class="pill-badge pill-kid">
+                  ⭐️ ${recipe.kidScore} kid
+                </span>
+              </div>
+
+              <div class="kid-tip-box">
+                <div class="kid-tip-title">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Picky Palate Tip:
+                </div>
+                ${recipe.pickyTip}
+              </div>
+            </div>
+
+            <div class="day-actions-footer">
+              <button class="btn btn-ghost btn-sm" onclick="openMealSelectorModal('${day.key}')" title="Swap this meal">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                Swap
+              </button>
+              <button class="btn btn-danger-ghost btn-sm" onclick="removeMealFromDay('${day.key}')" title="Remove meal">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          `;
+        } else {
+          contentHtml = `
+            <div class="day-empty-slot" onclick="openMealSelectorModal('${day.key}')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <div class="empty-prompt">+ Pick Dinner</div>
+              <div class="empty-sub">Tap to select from favorites</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="day-column">
+            <div class="day-header">
+              <span class="day-name">${day.label}</span>
+              <span class="day-tag">${day.tag}</span>
+            </div>
+            <div class="day-body">
+              ${contentHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Update badge
+      const badge = document.getElementById("planner-count-badge");
+      if (badge) badge.textContent = `${plannedCount}/7 Planned`;
+    }
+
+    function removeMealFromDay(dayKey) {
+      delete weeklyPlan[dayKey];
+      saveState();
+      renderAllViews();
+    }
+
+    function quickAutofillBalancedWeek() {
+      // Smart non-repeating high-protein rotation
+      weeklyPlan = {
+        mon: "rec_1", // Chicken Tenders
+        tue: "rec_2", // Taco Bowls
+        wed: "rec_3", // Cheeseburger Mac
+        thu: "rec_4", // Sheet Pan Chicken
+        fri: "rec_6", // Flatbread Pizzas
+        sat: "rec_7", // Flank Steak Fajitas
+        sun: "rec_9"  // BBQ Chicken Sliders
+      };
+      saveState();
+      renderAllViews();
+      showToast("Autofilled a high-protein, kid-approved weekly rotation!");
+    }
+
+    function clearEntireWeek() {
+      weeklyPlan = {};
+      saveState();
+      renderAllViews();
+      showToast("Weekly planner cleared");
+    }
+
+    /* ==========================================================================
+       METRICS & HIGHLIGHTS
+       ========================================================================== */
+    function renderMetrics() {
+      const plannedMeals = Object.values(weeklyPlan)
+        .map(id => allRecipes.find(r => r.id === id))
+        .filter(Boolean);
+
+      if (plannedMeals.length === 0) {
+        document.getElementById("metric-avg-protein").textContent = "0g";
+        document.getElementById("metric-avg-time").textContent = "0 min";
+        document.getElementById("metric-picky-score").textContent = "--";
+        document.getElementById("metric-ingredients-count").textContent = "0";
+        return;
+      }
+
+      const totalProtein = plannedMeals.reduce((sum, r) => sum + r.protein, 0);
+      const avgProtein = Math.round(totalProtein / plannedMeals.length);
+
+      const totalTime = plannedMeals.reduce((sum, r) => {
+        const time = (r.tags && r.tags.includes('slowcooker')) ? (r.prepTime + 15) : (r.prepTime + r.cookTime);
+        return sum + time;
+      }, 0);
+      const avgTime = Math.round(totalTime / plannedMeals.length);
+
+      document.getElementById("metric-avg-protein").textContent = `~${avgProtein}g`;
+      document.getElementById("metric-avg-time").textContent = `~${avgTime} min`;
+      document.getElementById("metric-picky-score").textContent = "9.8 / 10";
+
+      // Count consolidated items
+      const consolidated = getConsolidatedIngredients();
+      const uniqueCount = consolidated.length + customShoppingItems.length;
+      document.getElementById("metric-ingredients-count").textContent = uniqueCount;
+      document.getElementById("shopping-count-badge").textContent = `${uniqueCount} Items`;
+    }
+
+    /* ==========================================================================
+       SMART SHOPPING LIST ENGINE
+       Aggregates identical ingredients, scales to family servings, groups by aisle
+       ========================================================================== */
+    function getConsolidatedIngredients() {
+      const plannedRecipes = Object.values(weeklyPlan)
+        .map(id => allRecipes.find(r => r.id === id))
+        .filter(Boolean);
+
+      const scaleFactor = currentServings / 6; // base recipes formatted for 6 people
+      const map = {}; // key -> { name, dept, totalQty, unit, mealsUsing: [] }
+
+      plannedRecipes.forEach(recipe => {
+        recipe.ingredients.forEach(ing => {
+          const normKey = ing.name.trim().toLowerCase();
+          const scaledQty = ing.qtyBase ? (ing.qtyBase * scaleFactor) : null;
+
+          if (!map[normKey]) {
+            map[normKey] = {
+              name: ing.name,
+              dept: ing.dept || "Pantry & Grains",
+              totalQty: scaledQty,
+              unit: ing.unit || "",
+              mealsUsing: [recipe.name]
+            };
+          } else {
+            if (scaledQty && map[normKey].totalQty) {
+              map[normKey].totalQty += scaledQty;
+            }
+            if (!map[normKey].mealsUsing.includes(recipe.name)) {
+              map[normKey].mealsUsing.push(recipe.name);
+            }
+          }
+        });
+      });
+
+      return Object.values(map);
+    }
+
+    function renderShoppingList() {
+      const aislesContainer = document.getElementById("aislesContainer");
+      const emptyNotice = document.getElementById("shoppingEmptyNotice");
+      if (!aislesContainer) return;
+
+      const consolidated = getConsolidatedIngredients();
+      const totalItemsCount = consolidated.length + customShoppingItems.length;
+
+      if (totalItemsCount === 0) {
+        aislesContainer.style.display = "none";
+        if (emptyNotice) emptyNotice.style.display = "flex";
+        return;
+      } else {
+        aislesContainer.style.display = "flex";
+        if (emptyNotice) emptyNotice.style.display = "none";
+      }
+
+      // Group by department
+      const DEPARTMENTS = [
+        "Produce",
+        "Meat & Seafood",
+        "Dairy & Refrigerated",
+        "Pantry & Grains",
+        "Frozen",
+        "Household & Other"
+      ];
+
+      const deptIcons = {
+        "Produce": "🥬",
+        "Meat & Seafood": "🥩",
+        "Dairy & Refrigerated": "🧀",
+        "Pantry & Grains": "🌾",
+        "Frozen": "❄️",
+        "Household & Other": "📦"
+      };
+
+      const grouped = {};
+      DEPARTMENTS.forEach(d => grouped[d] = []);
+
+      // Add meal ingredients
+      consolidated.forEach(item => {
+        const d = DEPARTMENTS.includes(item.dept) ? item.dept : "Pantry & Grains";
+        grouped[d].push({
+          id: 'ing_' + item.name.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+          name: item.name,
+          qtyDisplay: formatQuantity(item.totalQty, item.unit),
+          subtext: item.mealsUsing.length > 1 ? `Used in: ${item.mealsUsing.join(', ')}` : `For ${item.mealsUsing[0]}`,
+          isCustom: false
+        });
+      });
+
+      // Add custom items
+      customShoppingItems.forEach(ci => {
+        const d = DEPARTMENTS.includes(ci.dept) ? ci.dept : "Pantry & Grains";
+        grouped[d].push({
+          id: ci.id,
+          name: ci.name,
+          qtyDisplay: ci.qty || "",
+          subtext: "Household item",
+          isCustom: true
+        });
+      });
+
+      // Render sections
+      aislesContainer.innerHTML = DEPARTMENTS.map(dept => {
+        const items = grouped[dept];
+        if (items.length === 0) return "";
+
+        const itemsHtml = items.map(item => {
+          const isChecked = !!shoppingCheckedState[item.id];
+          const isInPantry = !!shoppingPantryOverrides[item.id];
+
+          return `
+            <li class="grocery-item-row ${isChecked ? 'checked' : ''} ${isInPantry ? 'in-pantry' : ''}">
+              <div class="item-left" onclick="toggleItemChecked('${item.id}')">
+                <div class="custom-checkbox ${isChecked ? 'checked' : ''}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <div class="item-label-group">
+                  <div class="item-name">
+                    ${item.name} ${item.qtyDisplay ? `· <span style="font-weight:700; color:var(--primary);">${item.qtyDisplay}</span>` : ''}
+                  </div>
+                  <div class="item-notes">${item.subtext} ${isInPantry ? '<strong>(Already in pantry)</strong>' : ''}</div>
+                </div>
+              </div>
+
+              <div class="item-right-controls">
+                <button class="pantry-btn ${isInPantry ? 'active' : ''}" onclick="togglePantryOverride('${item.id}')" title="Toggle if you already have this in the kitchen">
+                  ${isInPantry ? '✓ In Pantry' : 'Pantry Check'}
+                </button>
+                ${item.isCustom ? `
+                  <button class="btn btn-ghost btn-sm" onclick="removeCustomItem('${item.id}')" title="Delete custom item">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                ` : ''}
+              </div>
+            </li>
+          `;
+        }).join("");
+
+        return `
+          <div class="aisle-section">
+            <div class="aisle-header">
+              <span class="aisle-name">
+                <span>${deptIcons[dept] || "🛒"}</span>
+                ${dept}
+              </span>
+              <span class="aisle-count">${items.length} items</span>
+            </div>
+            <ul class="items-list">
+              ${itemsHtml}
+            </ul>
+          </div>
+        `;
+      }).join("");
+
+      // Update subtitle
+      const sub = document.getElementById("shopping-summary-text");
+      if (sub) {
+        sub.textContent = `Auto-aggregated from your weekly planned dinners for ${currentServings} servings.`;
+      }
+    }
+
+    function formatQuantity(qty, unit) {
+      if (!qty) return unit ? unit : "";
+      // Clean rounding
+      const rounded = Math.round(qty * 10) / 10;
+      return unit ? `${rounded} ${unit}` : `${rounded}`;
+    }
+
+    function toggleItemChecked(id) {
+      shoppingCheckedState[id] = !shoppingCheckedState[id];
+      saveState();
+      renderShoppingList();
+    }
+
+    function togglePantryOverride(id) {
+      shoppingPantryOverrides[id] = !shoppingPantryOverrides[id];
+      saveState();
+      renderShoppingList();
+    }
+
+    function uncheckAllItems() {
+      shoppingCheckedState = {};
+      saveState();
+      renderShoppingList();
+      showToast("Checklist reset");
+    }
+
+    function handleCustomItemSubmit(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById("customItemName");
+      const qtyInput = document.getElementById("customItemQty");
+      const deptSelect = document.getElementById("customItemCategory");
+
+      if (!nameInput.value.trim()) return;
+
+      const newItem = {
+        id: "c_" + Date.now(),
+        name: nameInput.value.trim(),
+        qty: qtyInput.value.trim(),
+        dept: deptSelect.value,
+        checked: false,
+        inPantry: false
+      };
+
+      customShoppingItems.push(newItem);
+      nameInput.value = "";
+      qtyInput.value = "";
+      saveState();
+      renderAllViews();
+      showToast("Added item to grocery list!");
+    }
+
+    function removeCustomItem(id) {
+      customShoppingItems = customShoppingItems.filter(i => i.id !== id);
+      delete shoppingCheckedState[id];
+      delete shoppingPantryOverrides[id];
+      saveState();
+      renderAllViews();
+    }
+
+    function copyShoppingListText() {
+      const consolidated = getConsolidatedIngredients();
+      const DEPARTMENTS = ["Produce", "Meat & Seafood", "Dairy & Refrigerated", "Pantry & Grains", "Frozen", "Household & Other"];
+
+      let text = `🛒 FAMILY GROCERY LIST (${currentServings} Servings)\n`;
+      text += `Planned Dinners: ${Object.keys(weeklyPlan).length} meals\n`;
+      text += `===================================\n\n`;
+
+      DEPARTMENTS.forEach(dept => {
+        const mealItems = consolidated
+          .filter(i => (i.dept || "Pantry & Grains") === dept)
+          .map(i => {
+            const isPantry = shoppingPantryOverrides['ing_' + i.name.toLowerCase().replace(/[^a-z0-9]/g, '_')];
+            if (isPantry) return null; // skip pantry
+            return `[ ] ${i.name}: ${formatQuantity(i.totalQty, i.unit)}`;
+          })
+          .filter(Boolean);
+
+        const customItems = customShoppingItems
+          .filter(i => i.dept === dept)
+          .map(i => {
+            const isPantry = shoppingPantryOverrides[i.id];
+            if (isPantry) return null;
+            return `[ ] ${i.name} ${i.qty ? `(${i.qty})` : ''}`;
+          })
+          .filter(Boolean);
+
+        const allItems = [...mealItems, ...customItems];
+        if (allItems.length > 0) {
+          text += `--- ${dept.toUpperCase()} ---\n`;
+          text += allItems.join('\n') + '\n\n';
+        }
+      });
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("Grocery list copied! Ready to paste into Instacart, Walmart, or Notes.");
+      }).catch(() => {
+        showToast("Copied to clipboard!");
+      });
+    }
+
+    /* ==========================================================================
+       VIEW: RECIPE LIBRARY
+       ========================================================================== */
+    function renderLibrary() {
+      const container = document.getElementById("recipesCatalogGrid");
+      if (!container) return;
+
+      const searchTerm = (document.getElementById("recipeSearchInput")?.value || "").toLowerCase();
+
+      const filtered = allRecipes.filter(recipe => {
+        // Tag filter
+        if (currentLibraryFilter === "under25" && !recipe.tags.includes("under25")) return false;
+        if (currentLibraryFilter === "highprotein" && recipe.protein < 40) return false;
+        if (currentLibraryFilter === "onepan" && !recipe.tags.includes("onepan")) return false;
+        if (currentLibraryFilter === "slowcooker" && !recipe.tags.includes("slowcooker")) return false;
+        if (currentLibraryFilter === "custom" && !recipe.isCustom) return false;
+
+        // Search text
+        if (searchTerm) {
+          const matchName = recipe.name.toLowerCase().includes(searchTerm);
+          const matchIng = recipe.ingredients.some(i => i.name.toLowerCase().includes(searchTerm));
+          const matchTip = recipe.pickyTip.toLowerCase().includes(searchTerm);
+          if (!matchName && !matchIng && !matchTip) return false;
+        }
+
+        return true;
+      });
+
+      document.getElementById("library-count-badge").textContent = `${allRecipes.length} Recipes`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="grid-column: 1 / -1;" class="empty-state">
+            <h3>No matching recipes found</h3>
+            <p>Try clearing your search query or switching your filter chips.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(recipe => {
+        const totalMinutes = (recipe.tags && recipe.tags.includes('slowcooker')) 
+          ? `${recipe.prepTime}m prep (Slow Cooker)` 
+          : `${recipe.prepTime + recipe.cookTime} mins`;
+
+        return `
+          <div class="recipe-card">
+            <div>
+              <div class="recipe-card-header">
+                <div>
+                  <span class="meal-category-tag">${recipe.category}</span>
+                  <div class="recipe-card-title">${recipe.name}</div>
+                </div>
+              </div>
+
+              <div class="badges-row" style="margin: 8px 0;">
+                <span class="pill-badge pill-protein">💪 ${recipe.protein}g protein</span>
+                <span class="pill-badge pill-time">⏱ ${totalMinutes}</span>
+                <span class="pill-badge pill-kid">⭐️ ${recipe.kidScore} kid</span>
+              </div>
+
+              <div class="kid-tip-box" style="margin-top: 10px;">
+                <div class="kid-tip-title">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Picky Palate Tip:
+                </div>
+                ${recipe.pickyTip}
+              </div>
+            </div>
+
+            <div class="recipe-card-footer">
+              <button class="btn btn-secondary btn-sm" onclick="openRecipeDetail('${recipe.id}')">
+                View Recipe &amp; Ingredients
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="promptAssignRecipeToDay('${recipe.id}')">
+                + Add to Day
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setRecipeFilter(filter, btn) {
+      currentLibraryFilter = filter;
+      document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderLibrary();
+    }
+
+    function filterRecipes() {
+      renderLibrary();
+    }
+
+    /* ==========================================================================
+       MODALS: MEAL SELECTOR FOR A DAY
+       ========================================================================== */
+    function openMealSelectorModal(dayKey) {
+      selectedDayForModal = dayKey;
+      const dayObj = DAYS.find(d => d.key === dayKey);
+      document.getElementById("selectorModalTitle").textContent = `Pick Dinner for ${dayObj.label}`;
+      document.getElementById("selectorSearchInput").value = "";
+      renderModalSelectorList();
+      document.getElementById("mealSelectorModal").classList.add("active");
+    }
+
+    function closeMealSelectorModal() {
+      document.getElementById("mealSelectorModal").classList.remove("active");
+      selectedDayForModal = null;
+    }
+
+    function renderModalSelectorList() {
+      const container = document.getElementById("selectorRecipesList");
+      const filter = (document.getElementById("selectorSearchInput").value || "").toLowerCase();
+
+      const filtered = allRecipes.filter(r => {
+        if (!filter) return true;
+        return r.name.toLowerCase().includes(filter) || 
+               r.ingredients.some(i => i.name.toLowerCase().includes(filter));
+      });
+
+      container.innerHTML = filtered.map(r => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fafaf9; border: 1px solid var(--border); border-radius: var(--radius-sm); gap: 10px;">
+          <div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text);">${r.name}</div>
+            <div style="font-size: 12px; color: var(--text-muted); display: flex; gap: 8px; margin-top: 2px;">
+              <span style="color: var(--protein-badge); font-weight: 600;">💪 ${r.protein}g protein</span>
+              <span>⏱ ${r.prepTime + ((r.tags && r.tags.includes('slowcooker')) ? 10 : r.cookTime)}m</span>
+              <span>⭐️ ${r.kidScore} kid</span>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="selectMealForDay('${r.id}')">
+            Select
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function filterModalSelectorList() {
+      renderModalSelectorList();
+    }
+
+    function selectMealForDay(recipeId) {
+      if (!selectedDayForModal) return;
+      weeklyPlan[selectedDayForModal] = recipeId;
+      saveState();
+      closeMealSelectorModal();
+      renderAllViews();
+      const r = allRecipes.find(x => x.id === recipeId);
+      const d = DAYS.find(x => x.key === selectedDayForModal);
+      showToast(`Assigned ${r.name} to ${d.label}!`);
+    }
+
+    function promptAssignRecipeToDay(recipeId) {
+      // Find first empty day, or assign to Mon
+      const emptyDay = DAYS.find(d => !weeklyPlan[d.key]);
+      const targetDay = emptyDay ? emptyDay.key : "mon";
+      weeklyPlan[targetDay] = recipeId;
+      saveState();
+      renderAllViews();
+      const r = allRecipes.find(x => x.id === recipeId);
+      const d = DAYS.find(x => x.key === targetDay);
+      showToast(`Assigned ${r.name} to ${d.label}!`);
+      switchTab('planner');
+    }
+
+    /* ==========================================================================
+       MODAL: RECIPE DETAIL
+       ========================================================================== */
+    function openRecipeDetail(recipeId) {
+      const recipe = allRecipes.find(r => r.id === recipeId);
+      if (!recipe) return;
+
+      document.getElementById("detailRecipeTitle").textContent = recipe.name;
+      document.getElementById("detailRecipeCategory").textContent = recipe.category;
+      document.getElementById("detailProteinVal").textContent = `${recipe.protein}g / serv`;
+      document.getElementById("detailTimeVal").textContent = `${recipe.prepTime + ((recipe.tags && recipe.tags.includes('slowcooker')) ? 0 : recipe.cookTime)} mins`;
+      document.getElementById("detailKidVal").textContent = recipe.kidScore;
+      document.getElementById("detailPickyTip").textContent = recipe.pickyTip;
+      document.getElementById("detailInstructions").textContent = recipe.instructions || "Prep ingredients and cook according to weeknight speed instructions.";
+      document.getElementById("detailServingsCount").textContent = currentServings;
+
+      // Scale ingredients
+      const scale = currentServings / 6;
+      const ingList = document.getElementById("detailIngredientsList");
+      ingList.innerHTML = recipe.ingredients.map(i => {
+        const qty = i.qtyBase ? formatQuantity(i.qtyBase * scale, i.unit) : "";
+        return `
+          <div class="ing-item">
+            <span style="color: var(--primary); font-weight: 700;">•</span>
+            <span style="font-weight: 600;">${i.name}</span>
+            ${qty ? `<span style="color: var(--text-muted); margin-left: auto;">${qty}</span>` : ''}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("recipeDetailModal").classList.add("active");
+    }
+
+    function closeRecipeDetailModal() {
+      document.getElementById("recipeDetailModal").classList.remove("active");
+    }
+
+    /* ==========================================================================
+       MODAL: ADD & IMPORT RECIPES (PDF / SCREENSHOT / MANUAL)
+       ========================================================================== */
+    let currentRecipeModalMode = "import";
+    let activeExtractedRawText = "";
+
+    // Initialize PDF.js worker if available
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    function openNewRecipeModal(initialMode = "import") {
+      setRecipeModalMode(initialMode);
+      document.getElementById("newRecipeModal").classList.add("active");
+      setupDragAndDrop();
+    }
+
+    function closeNewRecipeModal() {
+      document.getElementById("newRecipeModal").classList.remove("active");
+      hideImportProgress();
+      clearSelectedFile();
+    }
+
+    function setRecipeModalMode(mode) {
+      currentRecipeModalMode = mode;
+      const tabImport = document.getElementById("modalNavTabImport");
+      const tabManual = document.getElementById("modalNavTabManual");
+      const importPanel = document.getElementById("importSectionPanel");
+      const heading = document.getElementById("newRecipeModalHeading");
+
+      if (mode === "import") {
+        tabImport.classList.add("active");
+        tabManual.classList.remove("active");
+        importPanel.style.display = "flex";
+        heading.textContent = "Import Recipe (PDF or Screenshot)";
+      } else {
+        tabImport.classList.remove("active");
+        tabManual.classList.add("active");
+        importPanel.style.display = "none";
+        heading.textContent = "Add Recipe Manually";
+      }
+    }
+
+    function triggerRecipeFileInput() {
+      const fileInput = document.getElementById("recipeFileInput");
+      if (fileInput) fileInput.click();
+    }
+
+    function handleRecipeFileSelected(files) {
+      if (!files || files.length === 0) return;
+      const file = files[0];
+
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        processPdfRecipeFile(file);
+      } else if (file.type.startsWith("image/")) {
+        processImageRecipeFile(file);
+      } else {
+        showToast("Please upload an image screenshot (.png, .jpg) or PDF file.");
+      }
+    }
+
+    // PDF Processing via PDF.js
+    async function processPdfRecipeFile(file) {
+      showFilePreviewDoc(file.name, `${Math.round(file.size / 1024)} KB · PDF Document`);
+      showImportProgress("Extracting text from PDF recipe card...", 30);
+
+      const reader = new FileReader();
+      reader.onload = async function () {
+        try {
+          const typedarray = new Uint8Array(this.result);
+          let extractedText = "";
+
+          if (window.pdfjsLib) {
+            const loadingTask = pdfjsLib.getDocument({ data: typedarray });
+            const pdf = await loadingTask.promise;
+            showImportProgress(`Reading ${pdf.numPages} PDF page(s)...`, 60);
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const page = await pdf.getPage(i);
+              const textContent = await page.getTextContent();
+              const pageText = textContent.items.map(item => item.str).join(" ");
+              extractedText += pageText + "\n";
+            }
+          }
+
+          if (extractedText.trim().length > 20) {
+            showImportProgress("Parsing ingredients, protein & instructions...", 90);
+            activeExtractedRawText = extractedText;
+            displayRawText(extractedText);
+            parseRecipeText(extractedText, file.name);
+            finishImportSuccess();
+          } else {
+            // If PDF had no selectable text (scanned PDF)
+            showImportProgress("Scanned PDF detected. Running OCR image scan...", 70);
+            renderAndOcrPdfPage(typedarray, file.name);
+          }
+        } catch (err) {
+          console.error("PDF parse error:", err);
+          hideImportProgress();
+          showToast("Could not read PDF automatically. Please check file or type manually.");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Render Scanned PDF Page to Canvas for OCR fallback
+    async function renderAndOcrPdfPage(typedarray, fileName) {
+      try {
+        const loadingTask = pdfjsLib.getDocument({ data: typedarray });
+        const pdf = await loadingTask.promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 1.5 });
+
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        await page.render({ canvasContext: context, viewport: viewport }).promise;
+        const dataUrl = canvas.toDataURL("image/png");
+
+        if (window.Tesseract) {
+          const res = await Tesseract.recognize(dataUrl, 'eng', {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                showImportProgress(`OCR scanning page (${Math.round(m.progress * 100)}%)...`, 50 + Math.round(m.progress * 40));
+              }
+            }
+          });
+          displayRawText(res.data.text);
+          parseRecipeText(res.data.text, fileName);
+          finishImportSuccess();
+        } else {
+          hideImportProgress();
+          showToast("Scanned PDF detected. Please review extracted text.");
+        }
+      } catch (e) {
+        console.error("Scanned PDF OCR error:", e);
+        hideImportProgress();
+      }
+    }
+
+    // Image & Screenshot Processing via Tesseract.js OCR
+    function processImageRecipeFile(file) {
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        const dataUrl = e.target.result;
+        showFilePreviewImg(dataUrl, file.name, `${Math.round(file.size / 1024)} KB · Screenshot`);
+        showImportProgress("Initializing OCR text extraction...", 20);
+
+        try {
+          if (window.Tesseract) {
+            const res = await Tesseract.recognize(dataUrl, 'eng', {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  showImportProgress(`Reading text from screenshot (${Math.round(m.progress * 100)}%)...`, 25 + Math.round(m.progress * 65));
+                }
+              }
+            });
+            const text = res.data.text;
+            activeExtractedRawText = text;
+            displayRawText(text);
+            parseRecipeText(text, file.name);
+            finishImportSuccess();
+          } else {
+            showToast("OCR engine not ready. Please wait a second and retry.");
+            hideImportProgress();
+          }
+        } catch (err) {
+          console.error("Image OCR error:", err);
+          hideImportProgress();
+          showToast("OCR scan could not read text clearly. You can enter details below.");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Smart Culinary Text Parser
+    function parseRecipeText(rawText, fileName = "") {
+      if (!rawText) return;
+
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      if (lines.length === 0) return;
+
+      // 1. Title detection
+      let detectedTitle = "";
+      for (let i = 0; i < Math.min(6, lines.length); i++) {
+        const line = lines[i];
+        if (!line.match(/^(ingredients|directions|instructions|prep|cook|servings|yield|nutrition|total time|print|share|course)/i) && 
+            line.length > 4 && line.length < 80) {
+          detectedTitle = line.replace(/^[#*•\-\s]+/, '').trim();
+          break;
+        }
+      }
+      if (!detectedTitle && fileName) {
+        detectedTitle = fileName.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+        detectedTitle = detectedTitle.charAt(0).toUpperCase() + detectedTitle.slice(1);
+      }
+
+      // 2. Prep & Cook Times
+      let detectedPrep = 12;
+      let detectedCook = 18;
+
+      const prepMatch = rawText.match(/prep(?:aration)?(?:\s+time)?[:\s]+(\d+)\s*(?:min|m)/i);
+      if (prepMatch) detectedPrep = parseInt(prepMatch[1], 10);
+
+      const cookMatch = rawText.match(/cook(?:\s+time)?[:\s]+(\d+)\s*(?:min|m)/i);
+      if (cookMatch) detectedCook = parseInt(cookMatch[1], 10);
+
+      const totalMatch = rawText.match(/total(?:\s+time)?[:\s]+(\d+)\s*(?:min|m)/i);
+      if (totalMatch && !cookMatch && !prepMatch) {
+        const total = parseInt(totalMatch[1], 10);
+        detectedPrep = Math.min(15, Math.round(total * 0.4));
+        detectedCook = Math.max(5, total - detectedPrep);
+      }
+
+      // 3. Protein Detection or Estimation
+      let detectedProtein = 38;
+      const proteinMatch = rawText.match(/(\d+)\s*(?:g|grams)?\s*(?:of\s*)?protein/i);
+      if (proteinMatch) {
+        detectedProtein = parseInt(proteinMatch[1], 10);
+      } else {
+        const lower = rawText.toLowerCase();
+        if (lower.includes("chicken breast") || lower.includes("turkey breast")) detectedProtein = 42;
+        else if (lower.includes("beef") || lower.includes("steak") || lower.includes("sirloin")) detectedProtein = 40;
+        else if (lower.includes("salmon") || lower.includes("shrimp") || lower.includes("fish")) detectedProtein = 37;
+        else if (lower.includes("ground turkey") || lower.includes("ground beef")) detectedProtein = 39;
+        else if (lower.includes("cottage cheese") || lower.includes("greek yogurt")) detectedProtein = 36;
+      }
+
+      // 4. Ingredients Extraction & Grocery Department Categorization
+      const ingredientLines = [];
+      const instructionLines = [];
+      let inIngredients = false;
+      let inInstructions = false;
+
+      for (const line of lines) {
+        const lower = line.toLowerCase();
+        if (lower.match(/^(ingredients|shopping list|what you['’]?ll need)/i)) {
+          inIngredients = true;
+          inInstructions = false;
+          continue;
+        }
+        if (lower.match(/^(instructions|directions|method|steps|how to make|preparation)/i)) {
+          inIngredients = false;
+          inInstructions = true;
+          continue;
+        }
+
+        if (inIngredients) {
+          if (line.length > 2 && !line.match(/^(\*|_|-{3,})/)) {
+            ingredientLines.push(line);
+          }
+        } else if (inInstructions) {
+          if (line.length > 4) {
+            instructionLines.push(line);
+          }
+        } else {
+          // Heuristic: line starts with measurement/digit
+          if (line.match(/^(\d+|\d+\/\d+|\d+\.\d+|pinch|dash|tbsp|tsp|cup|oz|lb|can|clove|pkg|package)\b/i)) {
+            ingredientLines.push(line);
+          } else if (line.match(/^(\d+\.|\d+\)|\bstep\s*\d+)/i)) {
+            instructionLines.push(line);
+          }
+        }
+      }
+
+      const finalIngs = (ingredientLines.length > 0) ? ingredientLines : lines.filter(l => 
+        l.match(/\b(cup|cups|tbsp|tsp|oz|lb|lbs|clove|cloves|pinch|gram|can|package|salt|oil|chicken|beef|butter|cheese|onion|garlic|pepper|sauce)\b/i)
+      );
+
+      // Format ingredients as: Item | Department | Amount
+      const formattedIngredients = finalIngs.map(rawIng => {
+        const clean = rawIng.replace(/^[•\-\*\d+\.\)]+\s*/, '').trim();
+        const dept = categorizeIngredient(clean);
+        // Extract quantity if present at start
+        const qtyMatch = clean.match(/^([\d\s\/\.,\-]+(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|lbs?|pounds?|oz|ounces?|cans?|cloves?|slices?|stalks?|heads?|pieces?|bunch|pints?|large|medium|small)?)\s+(?:of\s+)?(.*)$/i);
+        if (qtyMatch && qtyMatch[2]) {
+          const amount = qtyMatch[1].trim();
+          const name = qtyMatch[2].trim();
+          return `${name} | ${dept} | ${amount}`;
+        } else {
+          return `${clean} | ${dept} | 1 unit`;
+        }
+      });
+
+      // 5. Picky Kid Tip
+      let detectedPickyTip = "";
+      const tipMatch = rawText.match(/(?:picky|kid|child|family|tip|adaptation|note)[s\s:]+([^\n.]+[\.!]?)/i);
+      if (tipMatch && tipMatch[1]) {
+        detectedPickyTip = tipMatch[1].trim();
+      } else {
+        const lower = rawText.toLowerCase();
+        if (lower.includes("chicken") || lower.includes("tenders") || lower.includes("nuggets")) {
+          detectedPickyTip = "Serve dipping sauces on the side (ranch or honey-mustard). Keep seasonings mild for sensitive palates.";
+        } else if (lower.includes("taco") || lower.includes("bowl") || lower.includes("fajita")) {
+          detectedPickyTip = "Deconstruct into a taco buffet! Kids can dish up chips, meat, and cheese without veggies touching.";
+        } else if (lower.includes("pasta") || lower.includes("macaroni") || lower.includes("spaghetti")) {
+          detectedPickyTip = "Kid-favorite comfort food! Keep a small portion of noodles plain with butter for any ultra-picky eater.";
+        } else if (lower.includes("salmon") || lower.includes("fish")) {
+          detectedPickyTip = "Cut into crunchy bite-sized 'nuggets' so the fish isn't intimidating to young kids.";
+        } else {
+          detectedPickyTip = "Serve components deconstructed so kids can pick their favorite toppings and customize their plate.";
+        }
+      }
+
+      // Populate form fields
+      if (detectedTitle) document.getElementById("newMealName").value = detectedTitle;
+      document.getElementById("newMealProtein").value = detectedProtein;
+      document.getElementById("newMealPrepTime").value = detectedPrep;
+      document.getElementById("newMealCookTime").value = detectedCook;
+      document.getElementById("newMealPickyTip").value = detectedPickyTip;
+
+      if (formattedIngredients.length > 0) {
+        document.getElementById("newMealIngredients").value = formattedIngredients.join("\n");
+      }
+
+      if (instructionLines.length > 0) {
+        document.getElementById("newMealInstructions").value = instructionLines.join("\n");
+      }
+
+      // Set category dropdown
+      const catSelect = document.getElementById("newMealCategory");
+      const lowText = (detectedTitle + " " + rawText).toLowerCase();
+      if (lowText.includes("sheet pan")) catSelect.value = "Sheet Pan Favorite";
+      else if (lowText.includes("slow cooker") || lowText.includes("crock pot")) catSelect.value = "Slow Cooker";
+      else if (lowText.includes("skillet") || lowText.includes("one pot") || lowText.includes("one-pan")) catSelect.value = "Quick Skillet";
+      else if (lowText.includes("taco") || lowText.includes("bowl") || lowText.includes("fajita")) catSelect.value = "Customizable Buffet";
+      else if (lowText.includes("pizza")) catSelect.value = "Kid Pizza Night";
+      else catSelect.value = "Family Comfort";
+    }
+
+    function categorizeIngredient(str) {
+      const s = str.toLowerCase();
+      if (s.match(/\b(chicken|beef|turkey|steak|pork|salmon|shrimp|fish|bacon|sausage|meatball|meat|tuna|cod|tilapia|lamb|flank|sirloin|tenderloin|cutlet|prosciutto)\b/)) {
+        return "Meat & Seafood";
+      }
+      if (s.match(/\b(broccoli|potato|sweet potato|spinach|lettuce|onion|garlic|pepper|bell pepper|tomato|cucumber|lemon|lime|avocado|apple|banana|berry|berries|carrot|celery|zucchini|asparagus|herb|cilantro|parsley|dill|basil|mushroom|corn on the cob|green beans)\b/)) {
+        return "Produce";
+      }
+      if (s.match(/\b(cheese|cheddar|mozzarella|parmesan|feta|milk|butter|egg|eggs|yogurt|greek yogurt|cottage cheese|sour cream|cream)\b/)) {
+        return "Dairy & Refrigerated";
+      }
+      if (s.match(/\b(frozen|edamame|frozen corn|frozen peas|ice cream)\b/)) {
+        return "Frozen";
+      }
+      return "Pantry & Grains";
+    }
+
+    // UI Progress & Preview Helpers
+    function showImportProgress(text, percent) {
+      const box = document.getElementById("importProgressBox");
+      const label = document.getElementById("importStatusLabel");
+      const percentLabel = document.getElementById("importPercentLabel");
+      const bar = document.getElementById("importProgressBar");
+
+      if (box) box.style.display = "flex";
+      if (label) label.textContent = text;
+      if (percentLabel) percentLabel.textContent = `${percent}%`;
+      if (bar) bar.style.width = `${percent}%`;
+    }
+
+    function hideImportProgress() {
+      const box = document.getElementById("importProgressBox");
+      if (box) box.style.display = "none";
+    }
+
+    function finishImportSuccess() {
+      showImportProgress("Recipe successfully parsed!", 100);
+      setTimeout(() => {
+        hideImportProgress();
+        const notice = document.getElementById("parseSuccessNotice");
+        if (notice) notice.style.display = "flex";
+      }, 700);
+    }
+
+    function showFilePreviewImg(dataUrl, name, type) {
+      const box = document.getElementById("filePreviewBox");
+      const holder = document.getElementById("previewThumbHolder");
+      const nameEl = document.getElementById("previewFileName");
+      const typeEl = document.getElementById("previewFileType");
+
+      if (holder) holder.innerHTML = `<img src="${dataUrl}" class="preview-thumb-img" alt="Recipe screenshot preview">`;
+      if (nameEl) nameEl.textContent = name;
+      if (typeEl) typeEl.textContent = type;
+      if (box) box.style.display = "flex";
+    }
+
+    function showFilePreviewDoc(name, type) {
+      const box = document.getElementById("filePreviewBox");
+      const holder = document.getElementById("previewThumbHolder");
+      const nameEl = document.getElementById("previewFileName");
+      const typeEl = document.getElementById("previewFileType");
+
+      if (holder) holder.innerHTML = `<div class="preview-thumb-doc">PDF</div>`;
+      if (nameEl) nameEl.textContent = name;
+      if (typeEl) typeEl.textContent = type;
+      if (box) box.style.display = "flex";
+    }
+
+    function clearSelectedFile(e) {
+      if (e) e.stopPropagation();
+      const fileInput = document.getElementById("recipeFileInput");
+      if (fileInput) fileInput.value = "";
+      const box = document.getElementById("filePreviewBox");
+      if (box) box.style.display = "none";
+      const notice = document.getElementById("parseSuccessNotice");
+      if (notice) notice.style.display = "none";
+      const acc = document.getElementById("rawTextAccordion");
+      if (acc) acc.style.display = "none";
+    }
+
+    function displayRawText(text) {
+      const acc = document.getElementById("rawTextAccordion");
+      const content = document.getElementById("rawTextContent");
+      if (acc && content) {
+        content.textContent = text;
+        acc.style.display = "block";
+      }
+    }
+
+    // One-Click Sample Recipe Importers
+    function loadSampleRecipe(type) {
+      if (type === "screenshot") {
+        showImportProgress("Simulating OCR on cookbook screenshot...", 45);
+        showFilePreviewImg(
+          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2315803d'/%3E%3Ctext x='50' y='55' font-size='14' fill='%23ffffff' text-anchor='middle' font-family='sans-serif'%3ERECIPE%3C/text%3E%3C/svg%3E",
+          "Crispy_Garlic_Butter_Chicken_Bites.jpg",
+          "Cookbook Screenshot · Extracted with OCR"
+        );
+
+        setTimeout(() => {
+          const sampleOcrText = `Crispy Garlic Butter Chicken Bites & Baby Potatoes
+Prep Time: 12 minutes | Cook Time: 15 minutes | Protein: 42g
+Yield: 6 servings
+
+Ingredients
+- 2.5 lbs boneless skinless chicken breasts, cubed
+- 1.5 lbs baby yellow potatoes, quartered
+- 3 tbsp salted butter
+- 4 cloves fresh garlic, minced
+- 1 tbsp olive oil
+- 1 tsp smoked paprika
+- 1 cup grated parmesan cheese
+- 1 lb fresh green beans, trimmed
+
+Instructions
+1. Heat olive oil and 1 tbsp butter in a large cast iron skillet over medium-high heat.
+2. Season cubed chicken with paprika and salt; sear 6-8 minutes until browned and cooked through.
+3. Remove chicken and add quartered potatoes to the skillet with remaining butter and minced garlic; sauté 10 minutes until tender.
+4. Add green beans for the final 4 minutes of cooking. Toss chicken back in and top with grated parmesan.
+
+Picky Kid Tip: Keep green beans on one side of the platter and let kids dip the crispy chicken nuggets in garlic butter or ranch.`;
+
+          displayRawText(sampleOcrText);
+          parseRecipeText(sampleOcrText, "Crispy Garlic Butter Chicken Bites.jpg");
+          finishImportSuccess();
+        }, 600);
+      } else if (type === "pdf") {
+        showImportProgress("Extracting text from digital PDF recipe card...", 40);
+        showFilePreviewDoc("Sheet_Pan_Lemon_Herb_Salmon.pdf", "142 KB · Digital PDF Card");
+
+        setTimeout(() => {
+          const samplePdfText = `Sheet Pan Lemon Herb Salmon & Roasted Asparagus
+Prep: 10 mins | Cook: 14 mins | Total: 24 mins
+High-Protein Family Dinner (40g protein per serving)
+
+Ingredients:
+- 2.2 lbs wild salmon fillets, cut into 6 portions
+- 2 bunches fresh asparagus, woody ends trimmed
+- 2 fresh lemons, sliced into rounds
+- 2 tbsp extra virgin olive oil
+- 3 cloves garlic, minced
+- 1 tbsp Italian dried herb seasoning
+- 2 cups jasmine rice (dry)
+- 0.5 cup tartar sauce or garlic aioli
+
+Directions:
+1. Preheat oven to 400°F and line a large sheet pan with parchment paper.
+2. Arrange salmon portions and trimmed asparagus on the pan.
+3. Whisk olive oil, minced garlic, lemon juice, and Italian herbs. Brush generously over salmon and asparagus.
+4. Top each salmon fillet with a lemon slice and bake 12-14 minutes until salmon flakes easily with a fork.
+5. Serve alongside steamed fluffy jasmine rice.
+
+Kid Serving Adaptation: Cut salmon into 'nugget' strips without the lemon slice on top, and serve with ketchup or tartar sauce dip.`;
+
+          displayRawText(samplePdfText);
+          parseRecipeText(samplePdfText, "Sheet_Pan_Lemon_Herb_Salmon.pdf");
+          finishImportSuccess();
+        }, 600);
+      }
+    }
+
+    // Clipboard Paste Helper
+    function pasteFromClipboard() {
+      if (navigator.clipboard && navigator.clipboard.read) {
+        navigator.clipboard.read().then(data => {
+          for (let item of data) {
+            if (item.types.some(t => t.startsWith("image/"))) {
+              item.getType("image/png").then(blob => {
+                handleRecipeFileSelected([blob]);
+              });
+              return;
+            }
+          }
+          showToast("No image found on clipboard. Copy a screenshot first (Ctrl+C / PrintScreen).");
+        }).catch(() => {
+          showToast("Press Ctrl+V (or Cmd+V on Mac) anywhere on this screen to paste your screenshot!");
+        });
+      } else {
+        showToast("Press Ctrl+V (or Cmd+V on Mac) anywhere on this screen to paste your screenshot!");
+      }
+    }
+
+    // Setup Drag & Drop and Clipboard Listeners
+    function setupDragAndDrop() {
+      const dropzone = document.getElementById("importDropzone");
+      if (!dropzone || dropzone._dndReady) return;
+      dropzone._dndReady = true;
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('dragover');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('dragover');
+        }, false);
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files && files.length > 0) {
+          handleRecipeFileSelected(files);
+        }
+      }, false);
+
+      // Clipboard Paste listener while modal is open
+      window.addEventListener('paste', (e) => {
+        const modal = document.getElementById('newRecipeModal');
+        if (!modal || !modal.classList.contains('active')) return;
+        const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+        if (!items) return;
+
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type.indexOf("image") !== -1) {
+            const file = item.getAsFile();
+            if (file) {
+              handleRecipeFileSelected([file]);
+              break;
+            }
+          }
+        }
+      });
+    }
+
+    function handleNewRecipeSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById("newMealName").value.trim();
+      const protein = parseInt(document.getElementById("newMealProtein").value, 10) || 35;
+      const prep = parseInt(document.getElementById("newMealPrepTime").value, 10) || 12;
+      const cook = parseInt(document.getElementById("newMealCookTime").value, 10) || 18;
+      const category = document.getElementById("newMealCategory").value || "Family Special";
+      const pickyTip = document.getElementById("newMealPickyTip").value.trim() || "Serve deconstructed with preferred kid dips.";
+      const rawIng = document.getElementById("newMealIngredients").value.trim();
+      const instructions = document.getElementById("newMealInstructions").value.trim() || "Cook according to family recipe.";
+
+      const parsedIngs = rawIng.split("\n").filter(line => line.trim().length > 0).map(line => {
+        const parts = line.split("|").map(p => p.trim());
+        if (parts.length >= 3) {
+          return { name: parts[0], dept: parts[1], qtyBase: parseFloat(parts[2]) || null, unit: parts[2] };
+        } else if (parts.length === 2) {
+          return { name: parts[0], dept: parts[1], qtyBase: 1, unit: "" };
+        } else {
+          return { name: parts[0], dept: categorizeIngredient(parts[0]), qtyBase: 1, unit: "" };
+        }
+      });
+
+      const isQuick = (prep + cook) <= 25;
+      const tags = ["custom"];
+      if (protein >= 40) tags.push("highprotein");
+      if (isQuick) tags.push("under25");
+      if (category.toLowerCase().includes("sheet pan") || category.toLowerCase().includes("skillet") || category.toLowerCase().includes("one-pot")) {
+        tags.push("onepan");
+      }
+      if (category.toLowerCase().includes("slow cooker")) {
+        tags.push("slowcooker");
+      }
+
+      const newRec = {
+        id: "custom_" + Date.now(),
+        name: name,
+        category: category,
+        protein: protein,
+        prepTime: prep,
+        cookTime: cook,
+        kidScore: "10/10",
+        tags: tags,
+        pickyTip: pickyTip,
+        instructions: instructions,
+        ingredients: parsedIngs,
+        isCustom: true
+      };
+
+      allRecipes.push(newRec);
+
+      // Save custom list
+      const customList = allRecipes.filter(r => r.isCustom);
+      localStorage.setItem("ft_custom_recipes", JSON.stringify(customList));
+
+      closeNewRecipeModal();
+      renderAllViews();
+      showToast(`Added "${name}" to your family recipe library!`);
+      e.target.reset();
+      clearSelectedFile();
+    }
+
+    /* ==========================================================================
+       SETTINGS & CONTROLS
+       ========================================================================== */
+    function updateServings(val) {
+      currentServings = parseInt(val, 10);
+      saveState();
+      renderAllViews();
+      showToast(`Updated to ${currentServings} family servings`);
+    }
+
+    function switchTab(tabName) {
+      document.getElementById("view-planner").style.display = tabName === "planner" ? "flex" : "none";
+      document.getElementById("view-shopping").style.display = tabName === "shopping" ? "grid" : "none";
+      document.getElementById("view-library").style.display = tabName === "library" ? "flex" : "none";
+
+      document.getElementById("tab-planner").classList.toggle("active", tabName === "planner");
+      document.getElementById("tab-shopping").classList.toggle("active", tabName === "shopping");
+      document.getElementById("tab-library").classList.toggle("active", tabName === "library");
+
+      if (tabName === "shopping") {
+        renderShoppingList();
+      }
+    }
+
+    function exportWeekText() {
+      let text = `📋 FAMILY DINNER PLAN (${currentServings} People)\n`;
+      DAYS.forEach(day => {
+        const rId = weeklyPlan[day.key];
+        const r = allRecipes.find(x => x.id === rId);
+        text += `${day.label}: ${r ? r.name + ` (💪 ${r.protein}g protein)` : "Open / Leftovers"}\n`;
+      });
+      text += `\nHigh-protein, kid-tested meals ready for the week!`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("Dinner menu copied! You can text it to your wife or family.");
+      }).catch(() => {
+        showToast("Menu copied to clipboard");
+      });
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById("toastBanner");
+      const text = document.getElementById("toastMessage");
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.add("show");
+      setTimeout(() => {
+        banner.classList.remove("show");
+      }, 3200);
+    }
+
+    // Start on DOM loaded
+    document.addEventListener("DOMContentLoaded", () => {
+      initApp();
+
+      // Close modals on backdrop click
+      document.querySelectorAll(".modal-overlay").forEach(overlay => {
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) {
+            overlay.classList.remove("active");
+          }
+        });
+      });
+
+      // Close modals on Escape key
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
+        }
+      });
+    });
+  </script>
+</body>
+</html>
