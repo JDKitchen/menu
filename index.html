@@ -1383,18 +1383,6 @@
       user-select: none;
     }
 
-    .raw-text-content {
-      padding: 8px 12px;
-      font-size: 11px;
-      color: var(--text);
-      max-height: 140px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      background: #fff;
-      border-top: 1px solid var(--border);
-      font-family: monospace;
-    }
-
     /* Responsive tweaks */
     @media (max-width: 768px) {
       .app-header {
@@ -1485,9 +1473,9 @@
           </select>
         </div>
 
-        <button class="btn btn-secondary btn-sm" onclick="exportWeekText()" title="Share with spouse">
+        <button class="btn btn-secondary btn-sm" onclick="openSpouseSyncModal()" title="Share or sync weekly plan with your wife">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-          Share Menu
+          Sync with Spouse
         </button>
       </div>
     </header>
@@ -1600,14 +1588,25 @@
           </div>
 
           <div class="shopping-actions">
-            <button class="btn btn-primary btn-sm" onclick="copyShoppingListText()">
+            <button class="btn btn-primary btn-sm" onclick="copyShoppingListText('smiths')" title="Copy Smith's / Kroger online order items">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              Copy for Instacart / Notes
+              Copy Smith's List
+            </button>
+            <button class="btn btn-accent btn-sm" onclick="copyShoppingListText('costco')" title="Copy Costco in-store bulk items">
+              Copy Costco List
             </button>
             <button class="btn btn-secondary btn-sm" onclick="uncheckAllItems()">
               Reset Checks
             </button>
           </div>
+        </div>
+
+        <!-- Store Filter Bar -->
+        <div class="filter-tags-group" style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px;">
+          <span class="filter-label">Store View:</span>
+          <button class="filter-chip active" data-store="all" onclick="setStoreFilter('all', this)">All Stores</button>
+          <button class="filter-chip" data-store="smiths" onclick="setStoreFilter('smiths', this)">🛒 Smith's / Kroger (Online)</button>
+          <button class="filter-chip" data-store="costco" onclick="setStoreFilter('costco', this)">🏪 Costco (In-Store)</button>
         </div>
 
         <!-- Grouped by Aisle / Department -->
@@ -1858,8 +1857,14 @@
 
             <!-- Raw Extracted Text Accordion -->
             <details id="rawTextAccordion" class="raw-text-accordion" style="display: none;">
-              <summary class="raw-text-summary">View Raw Extracted Text</summary>
-              <div class="raw-text-content" id="rawTextContent"></div>
+              <summary class="raw-text-summary">View / Edit Raw Extracted Text</summary>
+              <div style="padding: 8px 12px; background: #fff; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;">
+                <textarea id="rawTextContent" class="form-input" rows="6" style="font-family: monospace; font-size: 11px; resize: vertical;"></textarea>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 11px; color: var(--text-muted);">Fix any OCR typos above and click Re-parse</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="reparseRawText()">Re-parse Text</button>
+                </div>
+              </div>
             </details>
 
             <div id="parseSuccessNotice" style="display: none; font-size: 12px; color: var(--primary); background: var(--primary-light); border: 1px solid var(--primary-border); border-radius: var(--radius-sm); padding: 8px 12px; align-items: center; gap: 6px;">
@@ -1934,6 +1939,45 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
           <button type="submit" class="btn btn-primary btn-sm">Save Recipe to Library</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SPOUSE SYNC & SHARE -->
+  <div class="modal-overlay" id="spouseSyncModal" role="dialog" aria-modal="true">
+    <div class="modal-container">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Sync &amp; Share with Spouse</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Plan independently on two phones and merge suggestions</div>
+        </div>
+        <button class="modal-close-btn" onclick="closeSpouseSyncModal()" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="background: var(--primary-light); border: 1px solid var(--primary-border); border-radius: var(--radius); padding: 14px;">
+          <div style="font-size: 13px; font-weight: 700; color: var(--primary-hover); margin-bottom: 6px;">1. Send Your Plan / Suggestions</div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+            Copy a readable dinner menu to text, or copy a <strong>Sync Code</strong> so your wife can load your exact meals, custom recipes, and store tags onto her phone.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="copySyncCode()">Copy Sync Code</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportWeekText()">Copy Text Menu</button>
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 14px;">
+          <div style="font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px;">2. Load Plan from Spouse</div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
+            Paste a Sync Code your spouse texted you below to load her updated weekly plan &amp; shopping list.
+          </p>
+          <textarea id="syncCodeInput" class="form-input" rows="3" placeholder="Paste Sync Code here..." style="font-family: monospace; font-size: 11px; margin-bottom: 8px;"></textarea>
+          <button type="button" class="btn btn-accent btn-sm" onclick="importSyncCode()">Load Spouse's Plan</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeSpouseSyncModal()">Close</button>
+      </div>
     </div>
   </div>
 
@@ -2132,25 +2176,6 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         ]
       },
       {
-        id: "rec_10",
-        name: "Crispy Salmon Bites & Jasmine Rice with Cucumber Sticks",
-        category: "Brain Food / Healthy Fish",
-        protein: 37,
-        prepTime: 12,
-        cookTime: 12,
-        kidScore: "9.3/10",
-        tags: ["under25", "highprotein"],
-        pickyTip: "Cutting salmon into bite-sized 'nuggets' coated in panko takes away the fish intimidation factor completely! Crunchy, buttery, and kid-tested.",
-        instructions: "1. Cut skinless salmon fillets into 1-inch cubes.\n2. Toss in melted butter, then roll in seasoned panko breadcrumbs.\n3. Air fry or bake at 400°F for 10-12 mins until crunchy.\n4. Serve alongside steamed jasmine rice and crisp cucumber sticks with dipping ranch.",
-        ingredients: [
-          { name: "Wild salmon fillets (skinless)", dept: "Meat & Seafood", qtyBase: 2.2, unit: "lbs" },
-          { name: "Panko breadcrumbs", dept: "Pantry & Grains", qtyBase: 1, unit: "cup" },
-          { name: "Butter (melted)", dept: "Dairy & Refrigerated", qtyBase: 3, unit: "tbsp" },
-          { name: "Jasmine rice", dept: "Pantry & Grains", qtyBase: 2, unit: "cups" },
-          { name: "English cucumbers", dept: "Produce", qtyBase: 2, unit: "large" }
-        ]
-      },
-      {
         id: "rec_11",
         name: "Creamy Garlic Parmesan Chicken & Penne (High-Protein Alfredo)",
         category: "Guilt-Free Pasta",
@@ -2244,12 +2269,48 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       { key: "sun", label: "Sunday", tag: "Slow & Easy" }
     ];
 
+    // SPECIAL NON-COOKING NIGHT SLOTS (5 dinners + 1 leftover + 1 pizza/takeout)
+    const SPECIAL_SLOTS = [
+      {
+        id: "slot_leftovers",
+        name: "Leftovers Night (Clean Out the Fridge)",
+        category: "Zero-Prep Night",
+        protein: 0,
+        prepTime: 0,
+        cookTime: 0,
+        kidScore: "10/10",
+        tags: ["special"],
+        pickyTip: "Kids pick their favorite leftovers from earlier in the week — zero cooking and zero food waste!",
+        instructions: "Reheat favorite leftovers from Monday–Thursday.",
+        ingredients: []
+      },
+      {
+        id: "slot_takeout",
+        name: "Out / Leftovers",
+        category: "Flexible Night",
+        protein: 0,
+        prepTime: 0,
+        cookTime: 0,
+        kidScore: "10/10",
+        tags: ["special"],
+        pickyTip: "Eat out, grab takeout, or use up leftovers — or click Swap anytime if you decide to cook at home.",
+        instructions: "Eat out, order takeout, or reheat leftovers.",
+        ingredients: []
+      }
+    ];
+
+    function findMealById(id) {
+      return SPECIAL_SLOTS.find(s => s.id === id) || allRecipes.find(r => r.id === id);
+    }
+
     // STATE
     let allRecipes = [];
     let weeklyPlan = {}; // dayKey -> recipeId
     let customShoppingItems = []; // { id, name, qty, dept, checked, inPantry }
     let shoppingPantryOverrides = {}; // itemKey -> boolean
     let shoppingCheckedState = {}; // itemKey -> boolean
+    let storeOverrides = {}; // itemKey -> "smiths" | "costco"
+    let currentStoreFilter = "all";
     let currentServings = 6;
     let selectedDayForModal = null;
     let currentLibraryFilter = "all";
@@ -2265,15 +2326,15 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         if (savedPlan) {
           weeklyPlan = JSON.parse(savedPlan);
         } else {
-          // Default initial high-protein rotation
+          // Default 5 dinners + 1 leftover night + 1 pizza/takeout night
           weeklyPlan = {
-            mon: "rec_1", // Chicken Tenders
-            tue: "rec_2", // Turkey Taco Bowls
-            wed: "rec_3", // Cheeseburger Mac
-            thu: "rec_4", // Sheet Pan Honey-Mustard Chicken
-            fri: "rec_6", // Flatbread Pizzas
-            sat: "rec_7", // Flank Steak Fajitas
-            sun: "rec_9"  // Slow Cooker BBQ Sliders
+            mon: "rec_1",          // Chicken Tenders
+            tue: "rec_2",          // Turkey Taco Bowls
+            wed: "rec_3",          // Cheeseburger Mac
+            thu: "rec_4",          // Sheet Pan Honey-Mustard Chicken
+            fri: "slot_takeout",   // Pizza / Takeout Night
+            sat: "rec_7",          // Flank Steak Fajitas
+            sun: "slot_leftovers"  // Leftovers Night
           };
         }
 
@@ -2293,6 +2354,9 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
 
         const savedChecked = localStorage.getItem("ft_checked_items");
         if (savedChecked) shoppingCheckedState = JSON.parse(savedChecked);
+
+        const savedStores = localStorage.getItem("ft_store_overrides");
+        if (savedStores) storeOverrides = JSON.parse(savedStores);
 
         const savedServings = localStorage.getItem("ft_servings");
         if (savedServings) {
@@ -2314,6 +2378,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         localStorage.setItem("ft_custom_shopping", JSON.stringify(customShoppingItems));
         localStorage.setItem("ft_pantry_items", JSON.stringify(shoppingPantryOverrides));
         localStorage.setItem("ft_checked_items", JSON.stringify(shoppingCheckedState));
+        localStorage.setItem("ft_store_overrides", JSON.stringify(storeOverrides));
         localStorage.setItem("ft_servings", currentServings);
       } catch (e) {
         console.warn("Storage save failed:", e);
@@ -2338,20 +2403,27 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
 
       container.innerHTML = DAYS.map(day => {
         const recipeId = weeklyPlan[day.key];
-        const recipe = allRecipes.find(r => r.id === recipeId);
+        const recipe = findMealById(recipeId);
 
         if (recipe) plannedCount++;
 
         let contentHtml = "";
 
         if (recipe) {
+          const isSpecial = recipe.tags && recipe.tags.includes("special");
           contentHtml = `
             <div class="meal-card-content">
               <span class="meal-category-tag">${recipe.category || "Dinner"}</span>
-              <div class="meal-title-link" onclick="openRecipeDetail('${recipe.id}')" title="Click to view full recipe & instructions">
+              <div class="meal-title-link" onclick="${isSpecial ? '' : `openRecipeDetail('${recipe.id}')`}" title="${isSpecial ? '' : 'Click to view full recipe & instructions'}">
                 ${recipe.name}
               </div>
 
+              ${isSpecial ? `
+              <div class="badges-row">
+                <span class="pill-badge pill-time">⏱ 0m prep</span>
+                <span class="pill-badge pill-kid">⭐️ ${recipe.kidScore} kid</span>
+              </div>
+              ` : `
               <div class="badges-row">
                 <span class="pill-badge pill-protein">
                   💪 ${recipe.protein}g protein
@@ -2363,6 +2435,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
                   ⭐️ ${recipe.kidScore} kid
                 </span>
               </div>
+              `}
 
               <div class="kid-tip-box">
                 <div class="kid-tip-title">
@@ -2418,19 +2491,19 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
     }
 
     function quickAutofillBalancedWeek() {
-      // Smart non-repeating high-protein rotation
+      // 5 cooked high-protein dinners + 1 pizza/takeout night + 1 leftovers night
       weeklyPlan = {
-        mon: "rec_1", // Chicken Tenders
-        tue: "rec_2", // Taco Bowls
-        wed: "rec_3", // Cheeseburger Mac
-        thu: "rec_4", // Sheet Pan Chicken
-        fri: "rec_6", // Flatbread Pizzas
-        sat: "rec_7", // Flank Steak Fajitas
-        sun: "rec_9"  // BBQ Chicken Sliders
+        mon: "rec_1",          // Chicken Tenders
+        tue: "rec_2",          // Taco Bowls
+        wed: "rec_3",          // Cheeseburger Mac
+        thu: "rec_4",          // Sheet Pan Chicken
+        fri: "slot_takeout",   // Pizza / Takeout Night
+        sat: "rec_7",          // Flank Steak Fajitas
+        sun: "slot_leftovers"  // Leftovers Night
       };
       saveState();
       renderAllViews();
-      showToast("Autofilled a high-protein, kid-approved weekly rotation!");
+      showToast("Autofilled 5 high-protein dinners + 1 takeout + 1 leftovers night!");
     }
 
     function clearEntireWeek() {
@@ -2515,6 +2588,84 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       return Object.values(map);
     }
 
+    function getDefaultStoreForItem(name, dept) {
+      const s = (name || "").toLowerCase();
+      if (s.match(/\b(chicken breast|ground beef|ground turkey|flank steak|jasmine rice|rolled oats|whole milk|goldfish|berries|clementines)\b/)) {
+        return "costco";
+      }
+      return "smiths";
+    }
+
+    function getItemStore(id, name, dept) {
+      return storeOverrides[id] || getDefaultStoreForItem(name, dept);
+    }
+
+    function toggleItemStore(id, currentStore) {
+      storeOverrides[id] = currentStore === "costco" ? "smiths" : "costco";
+      saveState();
+      renderShoppingList();
+    }
+
+    function setStoreFilter(store, btn) {
+      currentStoreFilter = store;
+      document.querySelectorAll('[data-store]').forEach(c => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderShoppingList();
+    }
+
+    function openSpouseSyncModal() {
+      document.getElementById("spouseSyncModal").classList.add("active");
+    }
+
+    function closeSpouseSyncModal() {
+      document.getElementById("spouseSyncModal").classList.remove("active");
+    }
+
+    function copySyncCode() {
+      const payload = {
+        weeklyPlan,
+        customRecipes: allRecipes.filter(r => r.isCustom),
+        customShoppingItems,
+        storeOverrides,
+        shoppingPantryOverrides,
+        currentServings
+      };
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      navigator.clipboard.writeText(code).then(() => {
+        showToast("Sync Code copied! Text it to your wife to load on her phone.");
+      }).catch(() => {
+        showToast("Sync Code ready!");
+      });
+    }
+
+    function importSyncCode() {
+      const input = document.getElementById("syncCodeInput");
+      const raw = (input?.value || "").trim();
+      if (!raw) {
+        showToast("Please paste a Sync Code first.");
+        return;
+      }
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (parsed.weeklyPlan) weeklyPlan = parsed.weeklyPlan;
+        if (Array.isArray(parsed.customRecipes)) {
+          allRecipes = [...DEFAULT_RECIPES, ...parsed.customRecipes];
+          localStorage.setItem("ft_custom_recipes", JSON.stringify(parsed.customRecipes));
+        }
+        if (Array.isArray(parsed.customShoppingItems)) customShoppingItems = parsed.customShoppingItems;
+        if (parsed.storeOverrides) storeOverrides = parsed.storeOverrides;
+        if (parsed.shoppingPantryOverrides) shoppingPantryOverrides = parsed.shoppingPantryOverrides;
+        if (parsed.currentServings) currentServings = parsed.currentServings;
+        saveState();
+        renderAllViews();
+        closeSpouseSyncModal();
+        if (input) input.value = "";
+        showToast("Loaded spouse's weekly plan & grocery list!");
+      } catch (e) {
+        showToast("Invalid Sync Code. Make sure you copied the entire code.");
+      }
+    }
+
     function renderShoppingList() {
       const aislesContainer = document.getElementById("aislesContainer");
       const emptyNotice = document.getElementById("shoppingEmptyNotice");
@@ -2557,11 +2708,15 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       // Add meal ingredients
       consolidated.forEach(item => {
         const d = DEPARTMENTS.includes(item.dept) ? item.dept : "Pantry & Grains";
+        const id = 'ing_' + item.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        const store = getItemStore(id, item.name, d);
+        if (currentStoreFilter !== "all" && store !== currentStoreFilter) return;
         grouped[d].push({
-          id: 'ing_' + item.name.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+          id: id,
           name: item.name,
           qtyDisplay: formatQuantity(item.totalQty, item.unit),
           subtext: item.mealsUsing.length > 1 ? `Used in: ${item.mealsUsing.join(', ')}` : `For ${item.mealsUsing[0]}`,
+          store: store,
           isCustom: false
         });
       });
@@ -2569,11 +2724,14 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       // Add custom items
       customShoppingItems.forEach(ci => {
         const d = DEPARTMENTS.includes(ci.dept) ? ci.dept : "Pantry & Grains";
+        const store = getItemStore(ci.id, ci.name, d);
+        if (currentStoreFilter !== "all" && store !== currentStoreFilter) return;
         grouped[d].push({
           id: ci.id,
           name: ci.name,
           qtyDisplay: ci.qty || "",
           subtext: "Household item",
+          store: store,
           isCustom: true
         });
       });
@@ -2586,6 +2744,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         const itemsHtml = items.map(item => {
           const isChecked = !!shoppingCheckedState[item.id];
           const isInPantry = !!shoppingPantryOverrides[item.id];
+          const isCostco = item.store === "costco";
 
           return `
             <li class="grocery-item-row ${isChecked ? 'checked' : ''} ${isInPantry ? 'in-pantry' : ''}">
@@ -2602,6 +2761,9 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
               </div>
 
               <div class="item-right-controls">
+                <button class="pantry-btn" style="${isCostco ? 'background:#fffbeb; color:#b45309; border-color:#fde68a;' : 'background:#f0fdf4; color:#15803d; border-color:#bbf7d0;'}" onclick="toggleItemStore('${item.id}', '${item.store}')" title="Click to switch between Smith's and Costco">
+                  ${isCostco ? '🏪 Costco' : "🛒 Smith's"}
+                </button>
                 <button class="pantry-btn ${isInPantry ? 'active' : ''}" onclick="togglePantryOverride('${item.id}')" title="Toggle if you already have this in the kitchen">
                   ${isInPantry ? '✓ In Pantry' : 'Pantry Check'}
                 </button>
@@ -2697,20 +2859,23 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       renderAllViews();
     }
 
-    function copyShoppingListText() {
+    function copyShoppingListText(targetStore = "all") {
       const consolidated = getConsolidatedIngredients();
       const DEPARTMENTS = ["Produce", "Meat & Seafood", "Dairy & Refrigerated", "Pantry & Grains", "Frozen", "Household & Other"];
 
-      let text = `🛒 FAMILY GROCERY LIST (${currentServings} Servings)\n`;
-      text += `Planned Dinners: ${Object.keys(weeklyPlan).length} meals\n`;
+      const storeLabel = targetStore === "costco" ? "COSTCO (IN-STORE)" : targetStore === "smiths" ? "SMITH'S / KROGER (ONLINE)" : "ALL STORES";
+      let text = `🛒 ${storeLabel} GROCERY LIST (${currentServings} Servings)\n`;
       text += `===================================\n\n`;
 
       DEPARTMENTS.forEach(dept => {
         const mealItems = consolidated
           .filter(i => (i.dept || "Pantry & Grains") === dept)
           .map(i => {
-            const isPantry = shoppingPantryOverrides['ing_' + i.name.toLowerCase().replace(/[^a-z0-9]/g, '_')];
+            const id = 'ing_' + i.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+            const isPantry = shoppingPantryOverrides[id];
             if (isPantry) return null; // skip pantry
+            const store = getItemStore(id, i.name, dept);
+            if (targetStore !== "all" && store !== targetStore) return null;
             return `[ ] ${i.name}: ${formatQuantity(i.totalQty, i.unit)}`;
           })
           .filter(Boolean);
@@ -2720,6 +2885,8 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
           .map(i => {
             const isPantry = shoppingPantryOverrides[i.id];
             if (isPantry) return null;
+            const store = getItemStore(i.id, i.name, dept);
+            if (targetStore !== "all" && store !== targetStore) return null;
             return `[ ] ${i.name} ${i.qty ? `(${i.qty})` : ''}`;
           })
           .filter(Boolean);
@@ -2732,7 +2899,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       });
 
       navigator.clipboard.writeText(text).then(() => {
-        showToast("Grocery list copied! Ready to paste into Instacart, Walmart, or Notes.");
+        showToast(`${targetStore === 'costco' ? 'Costco' : targetStore === 'smiths' ? "Smith's" : 'Grocery'} list copied to clipboard!`);
       }).catch(() => {
         showToast("Copied to clipboard!");
       });
@@ -2853,27 +3020,36 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       const container = document.getElementById("selectorRecipesList");
       const filter = (document.getElementById("selectorSearchInput").value || "").toLowerCase();
 
-      const filtered = allRecipes.filter(r => {
+      const combined = [...SPECIAL_SLOTS, ...allRecipes];
+      const filtered = combined.filter(r => {
         if (!filter) return true;
-        return r.name.toLowerCase().includes(filter) || 
+        return r.name.toLowerCase().includes(filter) ||
+               (r.category && r.category.toLowerCase().includes(filter)) ||
                r.ingredients.some(i => i.name.toLowerCase().includes(filter));
       });
 
-      container.innerHTML = filtered.map(r => `
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fafaf9; border: 1px solid var(--border); border-radius: var(--radius-sm); gap: 10px;">
+      container.innerHTML = filtered.map(r => {
+        const isSpecial = r.tags && r.tags.includes("special");
+        return `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: ${isSpecial ? '#f0fdf4' : '#fafaf9'}; border: 1px solid ${isSpecial ? 'var(--primary-border)' : 'var(--border)'}; border-radius: var(--radius-sm); gap: 10px;">
           <div>
             <div style="font-size: 14px; font-weight: 700; color: var(--text);">${r.name}</div>
             <div style="font-size: 12px; color: var(--text-muted); display: flex; gap: 8px; margin-top: 2px;">
-              <span style="color: var(--protein-badge); font-weight: 600;">💪 ${r.protein}g protein</span>
-              <span>⏱ ${r.prepTime + ((r.tags && r.tags.includes('slowcooker')) ? 10 : r.cookTime)}m</span>
-              <span>⭐️ ${r.kidScore} kid</span>
+              ${isSpecial ? `
+                <span style="color: var(--primary); font-weight: 600;">🍽 No cooking / 0 groceries</span>
+              ` : `
+                <span style="color: var(--protein-badge); font-weight: 600;">💪 ${r.protein}g protein</span>
+                <span>⏱ ${r.prepTime + ((r.tags && r.tags.includes('slowcooker')) ? 10 : r.cookTime)}m</span>
+                <span>⭐️ ${r.kidScore} kid</span>
+              `}
             </div>
           </div>
           <button class="btn btn-primary btn-sm" onclick="selectMealForDay('${r.id}')">
             Select
           </button>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function filterModalSelectorList() {
@@ -2884,11 +3060,12 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       if (!selectedDayForModal) return;
       weeklyPlan[selectedDayForModal] = recipeId;
       saveState();
+      const targetDay = selectedDayForModal;
       closeMealSelectorModal();
       renderAllViews();
-      const r = allRecipes.find(x => x.id === recipeId);
-      const d = DAYS.find(x => x.key === selectedDayForModal);
-      showToast(`Assigned ${r.name} to ${d.label}!`);
+      const r = findMealById(recipeId);
+      const d = DAYS.find(x => x.key === targetDay);
+      if (r && d) showToast(`Assigned ${r.name} to ${d.label}!`);
     }
 
     function promptAssignRecipeToDay(recipeId) {
@@ -3083,17 +3260,57 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       }
     }
 
+    // Preprocess image on an offscreen canvas (upscale + contrast boost + grayscale) for sharper OCR
+    function preprocessImageForOcr(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = img.width < 1200 ? Math.min(2, 1400 / img.width) : 1;
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            const contrast = 1.35; // boost contrast for gray chat bubbles & light text
+            const intercept = 128 * (1 - contrast);
+
+            for (let i = 0; i < data.length; i += 4) {
+              // Luminance grayscale
+              let lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+              lum = Math.min(255, Math.max(0, lum * contrast + intercept));
+              // Snap very light backgrounds (e.g. light gray DM bubbles) closer to white
+              if (lum > 205) lum = 255;
+              data[i] = data[i + 1] = data[i + 2] = lum;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL("image/png"));
+          } catch (err) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     // Image & Screenshot Processing via Tesseract.js OCR
     function processImageRecipeFile(file) {
       const reader = new FileReader();
       reader.onload = async function (e) {
         const dataUrl = e.target.result;
         showFilePreviewImg(dataUrl, file.name, `${Math.round(file.size / 1024)} KB · Screenshot`);
-        showImportProgress("Initializing OCR text extraction...", 20);
+        showImportProgress("Enhancing screenshot contrast for OCR...", 15);
 
         try {
+          const processedUrl = await preprocessImageForOcr(dataUrl);
           if (window.Tesseract) {
-            const res = await Tesseract.recognize(dataUrl, 'eng', {
+            const res = await Tesseract.recognize(processedUrl, 'eng', {
               logger: m => {
                 if (m.status === 'recognizing text') {
                   showImportProgress(`Reading text from screenshot (${Math.round(m.progress * 100)}%)...`, 25 + Math.round(m.progress * 65));
@@ -3118,20 +3335,88 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       reader.readAsDataURL(file);
     }
 
+    function normalizeUnicodeFractions(str) {
+      return str
+        .replace(/½/g, "1/2")
+        .replace(/¼/g, "1/4")
+        .replace(/¾/g, "3/4")
+        .replace(/⅓/g, "1/3")
+        .replace(/⅔/g, "2/3")
+        .replace(/⅛/g, "1/8");
+    }
+
+    function parseFractionNumber(str) {
+      if (!str) return null;
+      const cleaned = normalizeUnicodeFractions(str).trim();
+      // Mixed fraction e.g. "1 1/2"
+      const mixedMatch = cleaned.match(/^(\d+)\s+(\d+)\/(\d+)/);
+      if (mixedMatch) {
+        return parseInt(mixedMatch[1], 10) + parseInt(mixedMatch[2], 10) / parseInt(mixedMatch[3], 10);
+      }
+      // Simple fraction e.g. "1/2"
+      const fracMatch = cleaned.match(/^(\d+)\s*\/\s*(\d+)/);
+      if (fracMatch) {
+        const denom = parseInt(fracMatch[2], 10);
+        return denom ? parseInt(fracMatch[1], 10) / denom : null;
+      }
+      // Range or decimal e.g. "1-2" or "2.5"
+      const numMatch = cleaned.match(/^(\d+(?:\.\d+)?)/);
+      if (numMatch) {
+        return parseFloat(numMatch[1]);
+      }
+      return null;
+    }
+
+    function parseAmountAndUnit(amountStr) {
+      if (!amountStr) return { qtyBase: null, unit: "" };
+      const s = normalizeUnicodeFractions(amountStr).trim();
+      const numVal = parseFractionNumber(s);
+      // Remove the leading number/fraction to isolate the unit
+      const unitPart = s.replace(/^(?:\d+\s+\d+\/\d+|\d+\s*\/\s*\d+|\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?)\s*/, "").trim();
+      return { qtyBase: numVal, unit: unitPart };
+    }
+
+    function isPhoneOrSocialNoise(line) {
+      const l = line.trim();
+      if (l.length <= 2 && !l.match(/^\d/)) return true;
+      if (l.match(/^\d{1,2}:\d{2}(?:\s*[AP]M)?$/i)) return true; // phone clock e.g. 6:11
+      if (l.match(/^\d{1,3}%?$/)) return true; // battery e.g. 37
+      if (l.match(/^(business chat|tap to send|message\.{0,3}|transformme|reply|forward|share|save|follow|send|like|comment|active now)$/i)) return true;
+      if (l.match(/^[@©®™←→↓↑<>|]+$/)) return true;
+      // Handle social handle line like "bodybybreefitness" right above "Business chat"
+      if (!l.includes(" ") && l.length > 4 && l === l.toLowerCase() && !l.match(/ingredients|directions|instructions/)) return true;
+      return false;
+    }
+
     // Smart Culinary Text Parser
     function parseRecipeText(rawText, fileName = "") {
       if (!rawText) return;
 
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const rawLines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const lines = rawLines.filter(l => !isPhoneOrSocialNoise(l));
       if (lines.length === 0) return;
 
-      // 1. Title detection
+      // 1. Detect Servings (so we can scale to 6 servings if needed)
+      let detectedServings = 6;
+      const servesMatch = rawText.match(/(?:serves|servings|yield)[:\s]*(\d+)/i);
+      if (servesMatch) {
+        const s = parseInt(servesMatch[1], 10);
+        if (s >= 1 && s <= 16) detectedServings = s;
+      }
+
+      // 2. Title detection
       let detectedTitle = "";
       for (let i = 0; i < Math.min(6, lines.length); i++) {
         const line = lines[i];
-        if (!line.match(/^(ingredients|directions|instructions|prep|cook|servings|yield|nutrition|total time|print|share|course)/i) && 
-            line.length > 4 && line.length < 80) {
-          detectedTitle = line.replace(/^[#*•\-\s]+/, '').trim();
+        if (!line.match(/^(ingredients|directions|instructions|prep|cook|servings|serves|yield|nutrition|total time|print|share|course)/i) &&
+            !line.match(/^\d+\s*[CPF]\b/i) &&
+            !line.match(/^(\d+|\d+\/\d+)\s*(lb|lbs|oz|c|cup|cups|tbsp|tsp)\b/i) &&
+            line.length > 3 && line.length < 80) {
+          // Clean leading bullets and trailing emojis
+          detectedTitle = line.replace(/^[#*•\-\s]+/, '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
+          if (detectedTitle === detectedTitle.toUpperCase() && detectedTitle.length > 4) {
+            detectedTitle = detectedTitle.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+          }
           break;
         }
       }
@@ -3140,7 +3425,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         detectedTitle = detectedTitle.charAt(0).toUpperCase() + detectedTitle.slice(1);
       }
 
-      // 2. Prep & Cook Times
+      // 3. Prep & Cook Times
       let detectedPrep = 12;
       let detectedCook = 18;
 
@@ -3157,11 +3442,14 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         detectedCook = Math.max(5, total - detectedPrep);
       }
 
-      // 3. Protein Detection or Estimation
+      // 4. Protein Detection (supports "40g protein", "28C 25P 14F", "Protein: 25g")
       let detectedProtein = 38;
-      const proteinMatch = rawText.match(/(\d+)\s*(?:g|grams)?\s*(?:of\s*)?protein/i);
+      const macroPMatch = rawText.match(/\b(\d+)\s*P\b/);
+      const proteinMatch = rawText.match(/(\d+)\s*(?:g|grams)?\s*(?:of\s*)?protein/i) || rawText.match(/protein[:\s]+(\d+)\s*g?/i);
       if (proteinMatch) {
         detectedProtein = parseInt(proteinMatch[1], 10);
+      } else if (macroPMatch) {
+        detectedProtein = parseInt(macroPMatch[1], 10);
       } else {
         const lower = rawText.toLowerCase();
         if (lower.includes("chicken breast") || lower.includes("turkey breast")) detectedProtein = 42;
@@ -3171,63 +3459,114 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         else if (lower.includes("cottage cheese") || lower.includes("greek yogurt")) detectedProtein = 36;
       }
 
-      // 4. Ingredients Extraction & Grocery Department Categorization
+      // 5. Ingredients vs Instructions Extraction (works with OR without section headers)
       const ingredientLines = [];
       const instructionLines = [];
-      let inIngredients = false;
-      let inInstructions = false;
+      let mode = "auto"; // "ingredients" | "instructions" | "auto"
 
-      for (const line of lines) {
+      const cookingVerbRegex = /^(brown|cook|bake|mix|stir|divide|fold|spray|grill|preheat|heat|add|combine|serve|dip|top|pour|simmer|roast|toss|slice|cut|season|whisk|place|put|bring|drain|spread|layer|brush|sear|saute|sauté|air fry|steam)\b/i;
+      const qtyStartRegex = /^(?:[•\-\*]\s*)?(?:[\d½¼¾⅓⅔⅛]+(?:\s*\/\s*\d+|\.\d+)?|[Il|]\s+(?=lb|oz|tbsp|tsp|cup|c\b))/i;
+
+      for (const rawLine of lines) {
+        const line = normalizeUnicodeFractions(rawLine);
         const lower = line.toLowerCase();
+
         if (lower.match(/^(ingredients|shopping list|what you['’]?ll need)/i)) {
-          inIngredients = true;
-          inInstructions = false;
+          mode = "ingredients";
           continue;
         }
         if (lower.match(/^(instructions|directions|method|steps|how to make|preparation)/i)) {
-          inIngredients = false;
-          inInstructions = true;
+          mode = "instructions";
           continue;
         }
 
-        if (inIngredients) {
+        // Skip title, serves, and macro lines
+        if (line === detectedTitle || lower.startsWith("serves ") || lower.startsWith("servings") || lower.match(/^\d+\s*c\s+\d+\s*p\s+\d+\s*f/i)) {
+          continue;
+        }
+
+        if (mode === "ingredients") {
           if (line.length > 2 && !line.match(/^(\*|_|-{3,})/)) {
-            ingredientLines.push(line);
+            if (cookingVerbRegex.test(line) && line.length > 25) {
+              mode = "instructions";
+              instructionLines.push(line);
+            } else {
+              ingredientLines.push(line);
+            }
           }
-        } else if (inInstructions) {
-          if (line.length > 4) {
+        } else if (mode === "instructions") {
+          if (line.length > 3) {
             instructionLines.push(line);
           }
         } else {
-          // Heuristic: line starts with measurement/digit
-          if (line.match(/^(\d+|\d+\/\d+|\d+\.\d+|pinch|dash|tbsp|tsp|cup|oz|lb|can|clove|pkg|package)\b/i)) {
-            ingredientLines.push(line);
-          } else if (line.match(/^(\d+\.|\d+\)|\bstep\s*\d+)/i)) {
+          // Auto-detect without explicit headers
+          if (cookingVerbRegex.test(line) || line.match(/^(\d+\.|\d+\)|\bstep\s*\d+)/i)) {
+            mode = "instructions";
             instructionLines.push(line);
+          } else if (qtyStartRegex.test(line) && line.length < 75 && !line.endsWith(".")) {
+            ingredientLines.push(line);
+          } else if (line.endsWith(".") || line.length > 55) {
+            instructionLines.push(line);
+          } else if (instructionLines.length > 0) {
+            instructionLines.push(line);
+          } else if (line.match(/\b(cup|cups|c|tbsp|tsp|oz|lb|lbs|clove|cloves|can|package|tortilla|chips|cheese|beef|chicken|turkey|beans|sauce|seasoning)\b/i)) {
+            ingredientLines.push(line);
           }
         }
       }
 
-      const finalIngs = (ingredientLines.length > 0) ? ingredientLines : lines.filter(l => 
+      // Join wrapped instruction lines into clean sentences/steps
+      const mergedInstructions = [];
+      for (const inst of instructionLines) {
+        if (mergedInstructions.length === 0) {
+          mergedInstructions.push(inst);
+        } else {
+          const prev = mergedInstructions[mergedInstructions.length - 1];
+          if (!prev.match(/[.!?]$/) && !inst.match(/^(\d+\.|step\s*\d+)/i)) {
+            mergedInstructions[mergedInstructions.length - 1] = prev + " " + inst;
+          } else {
+            mergedInstructions.push(inst);
+          }
+        }
+      }
+
+      const finalIngs = (ingredientLines.length > 0) ? ingredientLines : lines.filter(l =>
         l.match(/\b(cup|cups|tbsp|tsp|oz|lb|lbs|clove|cloves|pinch|gram|can|package|salt|oil|chicken|beef|butter|cheese|onion|garlic|pepper|sauce)\b/i)
       );
 
+      const unitPattern = "(?:cups?|c\\.?|tbsp\\.?|tablespoons?|tsp\\.?|teaspoons?|lbs?\\.?|pounds?|oz\\.?|ounces?|cans?|cloves?|slices?|stalks?|heads?|pieces?|pcs?|bunch(?:es)?|pints?|quarts?|gallons?|pkgs?|packages?|bags?|jars?|bottles?|ears?|medium|large|small|count)";
+      const ingRegex = new RegExp("^([\\d\\s\\/\\.,\\-]+(?:" + unitPattern + ")?)\\s+(?:of\\s+)?(.*)$", "i");
+
+      // Scale factor if recipe explicitly says e.g. "Serves 5" -> scale to 6 servings
+      const scaleToSix = (detectedServings && detectedServings !== 6) ? (6 / detectedServings) : 1;
+
       // Format ingredients as: Item | Department | Amount
       const formattedIngredients = finalIngs.map(rawIng => {
-        const clean = rawIng.replace(/^[•\-\*\d+\.\)]+\s*/, '').trim();
-        const dept = categorizeIngredient(clean);
-        // Extract quantity if present at start
-        const qtyMatch = clean.match(/^([\d\s\/\.,\-]+(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|lbs?|pounds?|oz|ounces?|cans?|cloves?|slices?|stalks?|heads?|pieces?|bunch|pints?|large|medium|small)?)\s+(?:of\s+)?(.*)$/i);
-        if (qtyMatch && qtyMatch[2]) {
-          const amount = qtyMatch[1].trim();
-          const name = qtyMatch[2].trim();
+        let clean = rawIng.replace(/^[•\-\*]+\s*/, '').replace(/^(?:\d+\s*\.\s*|\d+\)\s*)/, '').trim();
+        clean = clean.replace(/^[Il|]\s+(?=(?:lb|lbs|oz|c|cup|cups|tbsp|tsp)\b)/i, "1 ");
+        clean = normalizeUnicodeFractions(clean);
+
+        const match = clean.match(ingRegex);
+        if (match && match[2]) {
+          let amount = match[1].trim();
+          const name = match[2].trim();
+          const dept = categorizeIngredient(name);
+
+          if (scaleToSix !== 1) {
+            const parsed = parseAmountAndUnit(amount);
+            if (parsed.qtyBase) {
+              const scaled = Math.round(parsed.qtyBase * scaleToSix * 10) / 10;
+              amount = parsed.unit ? `${scaled} ${parsed.unit}` : `${scaled}`;
+            }
+          }
           return `${name} | ${dept} | ${amount}`;
         } else {
+          const dept = categorizeIngredient(clean);
           return `${clean} | ${dept} | 1 unit`;
         }
       });
 
-      // 5. Picky Kid Tip
+      // 6. Picky Kid Tip
       let detectedPickyTip = "";
       const tipMatch = rawText.match(/(?:picky|kid|child|family|tip|adaptation|note)[s\s:]+([^\n.]+[\.!]?)/i);
       if (tipMatch && tipMatch[1]) {
@@ -3236,8 +3575,8 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         const lower = rawText.toLowerCase();
         if (lower.includes("chicken") || lower.includes("tenders") || lower.includes("nuggets")) {
           detectedPickyTip = "Serve dipping sauces on the side (ranch or honey-mustard). Keep seasonings mild for sensitive palates.";
-        } else if (lower.includes("taco") || lower.includes("bowl") || lower.includes("fajita")) {
-          detectedPickyTip = "Deconstruct into a taco buffet! Kids can dish up chips, meat, and cheese without veggies touching.";
+        } else if (lower.includes("taco") || lower.includes("bowl") || lower.includes("fajita") || lower.includes("crunch")) {
+          detectedPickyTip = "Deconstruct into a taco buffet! Kids can dish up chips, meat, and cheese without veggies or beans touching.";
         } else if (lower.includes("pasta") || lower.includes("macaroni") || lower.includes("spaghetti")) {
           detectedPickyTip = "Kid-favorite comfort food! Keep a small portion of noodles plain with butter for any ultra-picky eater.";
         } else if (lower.includes("salmon") || lower.includes("fish")) {
@@ -3258,8 +3597,8 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         document.getElementById("newMealIngredients").value = formattedIngredients.join("\n");
       }
 
-      if (instructionLines.length > 0) {
-        document.getElementById("newMealInstructions").value = instructionLines.join("\n");
+      if (mergedInstructions.length > 0) {
+        document.getElementById("newMealInstructions").value = mergedInstructions.join("\n\n");
       }
 
       // Set category dropdown
@@ -3268,7 +3607,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       if (lowText.includes("sheet pan")) catSelect.value = "Sheet Pan Favorite";
       else if (lowText.includes("slow cooker") || lowText.includes("crock pot")) catSelect.value = "Slow Cooker";
       else if (lowText.includes("skillet") || lowText.includes("one pot") || lowText.includes("one-pan")) catSelect.value = "Quick Skillet";
-      else if (lowText.includes("taco") || lowText.includes("bowl") || lowText.includes("fajita")) catSelect.value = "Customizable Buffet";
+      else if (lowText.includes("taco") || lowText.includes("bowl") || lowText.includes("fajita") || lowText.includes("crunch") || lowText.includes("wrap")) catSelect.value = "Customizable Buffet";
       else if (lowText.includes("pizza")) catSelect.value = "Kid Pizza Night";
       else catSelect.value = "Family Comfort";
     }
@@ -3357,8 +3696,16 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       const acc = document.getElementById("rawTextAccordion");
       const content = document.getElementById("rawTextContent");
       if (acc && content) {
-        content.textContent = text;
+        content.value = text;
         acc.style.display = "block";
+      }
+    }
+
+    function reparseRawText() {
+      const content = document.getElementById("rawTextContent");
+      if (content && content.value.trim()) {
+        parseRecipeText(content.value);
+        showToast("Re-parsed recipe details from edited text!");
       }
     }
 
@@ -3519,7 +3866,8 @@ Kid Serving Adaptation: Cut salmon into 'nugget' strips without the lemon slice 
       const parsedIngs = rawIng.split("\n").filter(line => line.trim().length > 0).map(line => {
         const parts = line.split("|").map(p => p.trim());
         if (parts.length >= 3) {
-          return { name: parts[0], dept: parts[1], qtyBase: parseFloat(parts[2]) || null, unit: parts[2] };
+          const parsedAmt = parseAmountAndUnit(parts[2]);
+          return { name: parts[0], dept: parts[1], qtyBase: parsedAmt.qtyBase, unit: parsedAmt.unit };
         } else if (parts.length === 2) {
           return { name: parts[0], dept: parts[1], qtyBase: 1, unit: "" };
         } else {
