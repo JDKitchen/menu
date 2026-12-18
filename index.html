@@ -4061,64 +4061,101 @@ Kid Serving Adaptation: Cut salmon into 'nugget' strips without the lemon slice 
 
     function handleNewRecipeSubmit(e) {
       e.preventDefault();
-      const name = document.getElementById("newMealName").value.trim();
-      const protein = parseInt(document.getElementById("newMealProtein").value, 10) || 35;
-      const prep = parseInt(document.getElementById("newMealPrepTime").value, 10) || 12;
-      const cook = parseInt(document.getElementById("newMealCookTime").value, 10) || 18;
-      const category = document.getElementById("newMealCategory").value || "Family Special";
-      const pickyTip = document.getElementById("newMealPickyTip").value.trim() || "Serve deconstructed with preferred kid dips.";
-      const rawIng = document.getElementById("newMealIngredients").value.trim();
-      const instructions = document.getElementById("newMealInstructions").value.trim() || "Cook according to family recipe.";
+      try {
+        const nameInput = document.getElementById("newMealName");
+        const ingredientsInput = document.getElementById("newMealIngredients");
 
-      const parsedIngs = rawIng.split("\n").filter(line => line.trim().length > 0).map(line => {
-        const parts = line.split("|").map(p => p.trim());
-        if (parts.length >= 3) {
-          const parsedAmt = parseAmountAndUnit(parts[2]);
-          return { name: parts[0], dept: parts[1], qtyBase: parsedAmt.qtyBase, unit: parsedAmt.unit };
-        } else if (parts.length === 2) {
-          return { name: parts[0], dept: parts[1], qtyBase: 1, unit: "" };
-        } else {
-          return { name: parts[0], dept: categorizeIngredient(parts[0]), qtyBase: 1, unit: "" };
+        if (!nameInput || !ingredientsInput) {
+          showToast("Error: Form elements not found.");
+          return;
         }
-      });
 
-      const isQuick = (prep + cook) <= 25;
-      const tags = ["custom"];
-      if (protein >= 40) tags.push("highprotein");
-      if (isQuick) tags.push("under25");
-      if (category.toLowerCase().includes("sheet pan") || category.toLowerCase().includes("skillet") || category.toLowerCase().includes("one-pot")) {
-        tags.push("onepan");
+        const name = nameInput.value.trim();
+        const rawIng = ingredientsInput.value.trim();
+
+        // Safe custom validation to bypass iOS Safari modal validation bugs
+        if (!name) {
+          showToast("Please enter a Recipe Name!");
+          nameInput.focus();
+          nameInput.style.borderColor = "#ef4444";
+          return;
+        }
+        if (!rawIng) {
+          showToast("Please add at least one ingredient!");
+          ingredientsInput.focus();
+          ingredientsInput.style.borderColor = "#ef4444";
+          return;
+        }
+
+        // Reset styles
+        nameInput.style.borderColor = "";
+        ingredientsInput.style.borderColor = "";
+
+        const protein = parseInt(document.getElementById("newMealProtein").value, 10) || 35;
+        const prep = parseInt(document.getElementById("newMealPrepTime").value, 10) || 12;
+        const cook = parseInt(document.getElementById("newMealCookTime").value, 10) || 18;
+        const category = document.getElementById("newMealCategory").value || "Family Special";
+        const pickyTip = document.getElementById("newMealPickyTip").value.trim() || "Serve deconstructed with preferred kid dips.";
+        const instructions = document.getElementById("newMealInstructions").value.trim() || "Cook according to family recipe.";
+
+        const parsedIngs = rawIng.split("\n").filter(line => line.trim().length > 0).map(line => {
+          try {
+            const parts = line.split("|").map(p => p.trim());
+            if (parts.length >= 3) {
+              const parsedAmt = parseAmountAndUnit(parts[2]);
+              return { name: parts[0], dept: parts[1], qtyBase: parsedAmt.qtyBase, unit: parsedAmt.unit };
+            } else if (parts.length === 2) {
+              return { name: parts[0], dept: parts[1], qtyBase: 1, unit: "" };
+            } else {
+              return { name: parts[0], dept: categorizeIngredient(parts[0]), qtyBase: 1, unit: "" };
+            }
+          } catch (ingErr) {
+            console.error("Ingredient parse error:", ingErr);
+            return { name: line.trim(), dept: categorizeIngredient(line.trim()), qtyBase: 1, unit: "" };
+          }
+        });
+
+        const isQuick = (prep + cook) <= 25;
+        const tags = ["custom"];
+        if (protein >= 40) tags.push("highprotein");
+        if (isQuick) tags.push("under25");
+        if (category.toLowerCase().includes("sheet pan") || category.toLowerCase().includes("skillet") || category.toLowerCase().includes("one-pot")) {
+          tags.push("onepan");
+        }
+        if (category.toLowerCase().includes("slow cooker")) {
+          tags.push("slowcooker");
+        }
+
+        const newRec = {
+          id: "custom_" + Date.now(),
+          name: name,
+          category: category,
+          protein: protein,
+          prepTime: prep,
+          cookTime: cook,
+          kidScore: "10/10",
+          tags: tags,
+          pickyTip: pickyTip,
+          instructions: instructions,
+          ingredients: parsedIngs,
+          isCustom: true
+        };
+
+        allRecipes.push(newRec);
+
+        // Save custom list
+        const customList = allRecipes.filter(r => r.isCustom);
+        localStorage.setItem("ft_custom_recipes", JSON.stringify(customList));
+
+        closeNewRecipeModal();
+        renderAllViews();
+        showToast(`Added "${name}" to your family recipe library!`);
+        e.target.reset();
+        clearSelectedFile();
+      } catch (submitErr) {
+        console.error("Form submit error:", submitErr);
+        showToast("Error saving recipe. Please check your fields and try again.");
       }
-      if (category.toLowerCase().includes("slow cooker")) {
-        tags.push("slowcooker");
-      }
-
-      const newRec = {
-        id: "custom_" + Date.now(),
-        name: name,
-        category: category,
-        protein: protein,
-        prepTime: prep,
-        cookTime: cook,
-        kidScore: "10/10",
-        tags: tags,
-        pickyTip: pickyTip,
-        instructions: instructions,
-        ingredients: parsedIngs,
-        isCustom: true
-      };
-
-      allRecipes.push(newRec);
-
-      // Save custom list
-      const customList = allRecipes.filter(r => r.isCustom);
-      localStorage.setItem("ft_custom_recipes", JSON.stringify(customList));
-
-      closeNewRecipeModal();
-      renderAllViews();
-      showToast(`Added "${name}" to your family recipe library!`);
-      e.target.reset();
-      clearSelectedFile();
     }
 
     /* ==========================================================================
