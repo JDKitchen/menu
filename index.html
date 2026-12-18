@@ -2551,6 +2551,42 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         pickyTip: "Eat out, grab takeout, or use up leftovers — or click Swap anytime if you decide to cook at home.",
         instructions: "Eat out, order takeout, or reheat leftovers.",
         ingredients: []
+      },
+      {
+        id: "slot_backup_eggs",
+        name: "🍳 Mom's Too Tired: Eggs & Toast",
+        category: "5-Min Emergency Dinner",
+        protein: 36,
+        prepTime: 5,
+        cookTime: 5,
+        kidScore: "10/10",
+        tags: ["special"],
+        pickyTip: "Keep it simple! Scrambled eggs, butter toast squares, and sliced cheddar in separate piles.",
+        instructions: "1. Scramble and cook eggs with butter.\n2. Toast bread and slice into small triangles.\n3. Serve deconstructed with cheese slices.",
+        ingredients: [
+          { name: "Eggs", dept: "Dairy & Refrigerated", qtyBase: 6, unit: "large" },
+          { name: "Pita bread or sliced bread", dept: "Pantry & Grains", qtyBase: 6, unit: "slices" },
+          { name: "Butter", dept: "Dairy & Refrigerated", qtyBase: 2, unit: "tbsp" },
+          { name: "Shredded cheddar-jack cheese", dept: "Dairy & Refrigerated", qtyBase: 1, unit: "cup" }
+        ]
+      },
+      {
+        id: "slot_backup_yogurt",
+        name: "🍓 Mom's Too Tired: Yogurt Berry Bowls",
+        category: "5-Min Emergency Dinner",
+        protein: 35,
+        prepTime: 5,
+        cookTime: 0,
+        kidScore: "10/10",
+        tags: ["special"],
+        pickyTip: "Put berries, honey, and oats in small side bowls so kids can dip and top their own yogurt.",
+        instructions: "1. Portion plain Greek yogurt into bowls.\n2. Wash fresh berries.\n3. Whisk honey and sprinkle rolled oats.",
+        ingredients: [
+          { name: "Plain Greek yogurt", dept: "Dairy & Refrigerated", qtyBase: 4, unit: "cups" },
+          { name: "Fresh strawberries & blueberries", dept: "Produce", qtyBase: 1.5, unit: "pints" },
+          { name: "Rolled oats", dept: "Pantry & Grains", qtyBase: 1, unit: "cup" },
+          { name: "Honey", dept: "Pantry & Grains", qtyBase: 3, unit: "tbsp" }
+        ]
       }
     ];
 
@@ -2565,6 +2601,8 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
     let shoppingPantryOverrides = {}; // itemKey -> boolean
     let shoppingCheckedState = {}; // itemKey -> boolean
     let storeOverrides = {}; // itemKey -> "smiths" | "costco"
+    let doubleBatchPlan = {}; // dayKey -> boolean
+    let prepShortcuts = {}; // itemId -> boolean
     let currentStoreFilter = "all";
     let currentServings = 6;
     let currentTheme = "emerald-dark";
@@ -2633,6 +2671,12 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
           if (sel) sel.value = currentServings;
         }
 
+        const savedDoubleBatch = localStorage.getItem("ft_double_batch");
+        if (savedDoubleBatch) doubleBatchPlan = JSON.parse(savedDoubleBatch);
+
+        const savedShortcuts = localStorage.getItem("ft_prep_shortcuts");
+        if (savedShortcuts) prepShortcuts = JSON.parse(savedShortcuts);
+
         const savedTheme = localStorage.getItem("ft_theme");
         if (savedTheme) {
           currentTheme = savedTheme;
@@ -2664,6 +2708,8 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         localStorage.setItem("ft_checked_items", JSON.stringify(shoppingCheckedState));
         localStorage.setItem("ft_store_overrides", JSON.stringify(storeOverrides));
         localStorage.setItem("ft_staples_state", JSON.stringify(staplesState));
+        localStorage.setItem("ft_double_batch", JSON.stringify(doubleBatchPlan));
+        localStorage.setItem("ft_prep_shortcuts", JSON.stringify(prepShortcuts));
         localStorage.setItem("ft_servings", currentServings);
       } catch (e) {
         console.warn("Storage save failed:", e);
@@ -2696,6 +2742,8 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
 
         if (recipe) {
           const isSpecial = recipe.tags && recipe.tags.includes("special");
+          const isDoubleBatch = !!doubleBatchPlan[day.key];
+
           contentHtml = `
             <div class="meal-card-content">
               <span class="meal-category-tag">${recipe.category || "Dinner"}</span>
@@ -2720,6 +2768,14 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
                   ⭐️ ${recipe.kidScore} kid
                 </span>
               </div>
+
+              <!-- Double Batch Toggle -->
+              <div style="display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; font-weight:600; color:var(--text-muted);">
+                <input type="checkbox" id="double_${day.key}" ${isDoubleBatch ? 'checked' : ''} onchange="toggleDoubleBatch('${day.key}')" style="cursor:pointer; width:13px; height:13px;">
+                <label for="double_${day.key}" style="cursor:pointer; display:flex; align-items:center; gap:4px;">
+                  <span>❄️ Double-Batch to Freeze</span>
+                </label>
+              </div>
               `}
 
               <div class="kid-tip-box">
@@ -2736,6 +2792,13 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                 Swap
               </button>
+
+              ${!isSpecial ? `
+                <button class="btn btn-danger-ghost btn-sm" style="color:#f59e0b; padding:4px 6px; font-size:11px;" onclick="triggerTooTired('${day.key}')" title="Emergency backup meal - too tired to cook!">
+                  ⚡️ Too Tired
+                </button>
+              ` : ''}
+
               <button class="btn btn-danger-ghost btn-sm" onclick="removeMealFromDay('${day.key}')" title="Remove meal">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
@@ -2838,15 +2901,38 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
        SMART SHOPPING LIST ENGINE
        Aggregates identical ingredients, scales to family servings, groups by aisle
        ========================================================================== */
-    function getConsolidatedIngredients() {
-      const plannedRecipes = Object.values(weeklyPlan)
-        .map(id => allRecipes.find(r => r.id === id))
-        .filter(Boolean);
+    function toggleDoubleBatch(dayKey) {
+      doubleBatchPlan[dayKey] = !doubleBatchPlan[dayKey];
+      saveState();
+      renderAllViews();
+      showToast(`Doubled ingredients for ${DAYS.find(d => d.key === dayKey).label} to freeze half!`);
+    }
 
-      const scaleFactor = currentServings / 6; // base recipes formatted for 6 people
+    function triggerTooTired(dayKey) {
+      // Pick one of the two emergency fallback meals at random or toggle
+      const current = weeklyPlan[dayKey];
+      const nextId = (current === "slot_backup_eggs") ? "slot_backup_yogurt" : "slot_backup_eggs";
+      
+      weeklyPlan[dayKey] = nextId;
+      saveState();
+      renderAllViews();
+      
+      const mealName = findMealById(nextId).name;
+      showToast(`Emergency 5-min meal activated: ${mealName}!`);
+    }
+
+    function getConsolidatedIngredients() {
       const map = {}; // key -> { name, dept, totalQty, unit, mealsUsing: [] }
 
-      plannedRecipes.forEach(recipe => {
+      Object.entries(weeklyPlan).forEach(([dayKey, recipeId]) => {
+        const recipe = findMealById(recipeId);
+        if (!recipe) return;
+
+        let scaleFactor = currentServings / 6; // base recipes scaled
+        if (doubleBatchPlan[dayKey]) {
+          scaleFactor *= 2; // Double quantities for freezing!
+        }
+
         recipe.ingredients.forEach(ing => {
           const normKey = ing.name.trim().toLowerCase();
           const scaledQty = ing.qtyBase ? (ing.qtyBase * scaleFactor) : null;
