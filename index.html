@@ -1839,9 +1839,25 @@
           </form>
         </div>
 
+        <!-- Always-Stocked Staples Manager -->
+        <div class="sidebar-card" style="background: var(--surface-subtle); border: 1px solid var(--border-strong);">
+          <div class="sidebar-title" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px;">
+            <span style="display: flex; align-items: center; gap: 6px;">
+              <span>🥫</span> Always-Stocked Staples
+            </span>
+            <span style="font-size: 11px; color: var(--primary); font-weight: 700;">Auto-Excluded</span>
+          </div>
+          <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.45;">
+            Common spices, oils, and baking essentials are auto-excluded. Tap to toggle <strong>"Running Low"</strong> to add them to your order!
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 6px;" id="staplesContainer">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
         <!-- Pantry Check Guide -->
-        <div class="sidebar-card" style="background: #f8fafc;">
-          <div class="sidebar-title" style="color: #334155;">
+        <div class="sidebar-card" style="background: var(--surface-subtle); border: 1px solid var(--border);">
+          <div class="sidebar-title">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             Smart Pantry Pro-Tip
           </div>
@@ -2555,6 +2571,15 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
     let selectedDayForModal = null;
     let currentLibraryFilter = "all";
 
+    let staplesState = {
+      "olive_oil": { name: "Olive oil", dept: "Pantry & Grains", qty: "1 bottle", runningLow: false },
+      "salt_pepper": { name: "Salt & black pepper", dept: "Pantry & Grains", qty: "1 set", runningLow: false },
+      "garlic_powder": { name: "Garlic powder & paprika", dept: "Pantry & Grains", qty: "1 bottle", runningLow: false },
+      "soy_sauce": { name: "Low-sodium soy sauce", dept: "Pantry & Grains", qty: "1 bottle", runningLow: false },
+      "butter": { name: "Butter", dept: "Dairy & Refrigerated", qty: "1 lb", runningLow: false },
+      "honey": { name: "Honey", dept: "Pantry & Grains", qty: "1 jar", runningLow: false }
+    };
+
     // INIT
     function initApp() {
       // Load saved state or default
@@ -2598,6 +2623,9 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         const savedStores = localStorage.getItem("ft_store_overrides");
         if (savedStores) storeOverrides = JSON.parse(savedStores);
 
+        const savedStaples = localStorage.getItem("ft_staples_state");
+        if (savedStaples) staplesState = JSON.parse(savedStaples);
+
         const savedServings = localStorage.getItem("ft_servings");
         if (savedServings) {
           currentServings = parseInt(savedServings, 10);
@@ -2635,6 +2663,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         localStorage.setItem("ft_pantry_items", JSON.stringify(shoppingPantryOverrides));
         localStorage.setItem("ft_checked_items", JSON.stringify(shoppingCheckedState));
         localStorage.setItem("ft_store_overrides", JSON.stringify(storeOverrides));
+        localStorage.setItem("ft_staples_state", JSON.stringify(staplesState));
         localStorage.setItem("ft_servings", currentServings);
       } catch (e) {
         console.warn("Storage save failed:", e);
@@ -2922,13 +2951,53 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       }
     }
 
+    function toggleStapleStatus(key) {
+      if (staplesState[key]) {
+        staplesState[key].runningLow = !staplesState[key].runningLow;
+        saveState();
+        renderShoppingList();
+        showToast(`${staplesState[key].name} marked as ${staplesState[key].runningLow ? 'running low' : 'stocked'}!`);
+      }
+    }
+
     function renderShoppingList() {
       const aislesContainer = document.getElementById("aislesContainer");
       const emptyNotice = document.getElementById("shoppingEmptyNotice");
       if (!aislesContainer) return;
 
+      // Render Staples panel in sidebar
+      const staplesContainer = document.getElementById("staplesContainer");
+      if (staplesContainer) {
+        staplesContainer.innerHTML = Object.entries(staplesState).map(([key, item]) => {
+          return `
+            <button type="button" class="btn btn-secondary btn-sm" style="display:flex; justify-content:space-between; width:100%; border-color: ${item.runningLow ? '#ef4444' : 'var(--border)'}; background: ${item.runningLow ? 'rgba(239, 68, 68, 0.1)' : 'var(--surface)'};" onclick="toggleStapleStatus('${key}')">
+              <span style="font-weight:600;">${item.name}</span>
+              <span style="font-size:11px; color: ${item.runningLow ? '#ef4444' : 'var(--text-muted)'};">
+                ${item.runningLow ? '⚠️ Low' : '✓ Stocked'}
+              </span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      // Collect running-low staples
+      const activeStaples = [];
+      Object.entries(staplesState).forEach(([key, item]) => {
+        if (item.runningLow) {
+          activeStaples.push({
+            id: 'staple_' + key,
+            name: item.name,
+            qty: item.qty,
+            dept: item.dept,
+            checked: false,
+            inPantry: false,
+            isCustom: true
+          });
+        }
+      });
+
       const consolidated = getConsolidatedIngredients();
-      const totalItemsCount = consolidated.length + customShoppingItems.length;
+      const totalItemsCount = consolidated.length + customShoppingItems.length + activeStaples.length;
 
       if (totalItemsCount === 0) {
         aislesContainer.style.display = "none";
@@ -2987,6 +3056,21 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
           name: ci.name,
           qtyDisplay: ci.qty || "",
           subtext: "Household item",
+          store: store,
+          isCustom: true
+        });
+      });
+
+      // Add running-low staples
+      activeStaples.forEach(as => {
+        const d = DEPARTMENTS.includes(as.dept) ? as.dept : "Pantry & Grains";
+        const store = getItemStore(as.id, as.name, d);
+        if (currentStoreFilter !== "all" && store !== currentStoreFilter) return;
+        grouped[d].push({
+          id: as.id,
+          name: as.name,
+          qtyDisplay: as.qty,
+          subtext: "Low Staple Alert",
           store: store,
           isCustom: true
         });
@@ -3123,6 +3207,22 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       let text = `🛒 ${storeLabel} GROCERY LIST (${currentServings} Servings)\n`;
       text += `===================================\n\n`;
 
+      // Active staples
+      const activeStaples = [];
+      Object.entries(staplesState).forEach(([key, item]) => {
+        if (item.runningLow) {
+          activeStaples.push({
+            id: 'staple_' + key,
+            name: item.name,
+            qty: item.qty,
+            dept: item.dept,
+            checked: false,
+            inPantry: false,
+            isCustom: true
+          });
+        }
+      });
+
       DEPARTMENTS.forEach(dept => {
         const mealItems = consolidated
           .filter(i => (i.dept || "Pantry & Grains") === dept)
@@ -3147,7 +3247,18 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
           })
           .filter(Boolean);
 
-        const allItems = [...mealItems, ...customItems];
+        const asItems = activeStaples
+          .filter(i => i.dept === dept)
+          .map(i => {
+            const isPantry = shoppingPantryOverrides[i.id];
+            if (isPantry) return null;
+            const store = getItemStore(i.id, i.name, dept);
+            if (targetStore !== "all" && store !== targetStore) return null;
+            return `[ ] ${i.name} (${i.qty})`;
+          })
+          .filter(Boolean);
+
+        const allItems = [...mealItems, ...customItems, ...asItems];
         if (allItems.length > 0) {
           text += `--- ${dept.toUpperCase()} ---\n`;
           text += allItems.join('\n') + '\n\n';
