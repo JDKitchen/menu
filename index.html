@@ -8,7 +8,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-  <style>
     :root {
       /* Radius & Shadows shared across themes */
       --radius-sm: 6px;
@@ -194,7 +193,7 @@
       --header-bg: #e2e8f0;
       --empty-bg: #f8fafc;
       --tip-bg: #f1f5f9;
-      --tip-title-color: #9f1239;
+      --tip-title-color: #be123c;
       --checked-bg: #f1f5f9;
       --pantry-bg: #e2e8f0;
       
@@ -2007,6 +2006,7 @@
 
         <!-- Picky Kid Strategy Callout -->
         <div class="picky-callout">
+           Safely nested deconstruction guides
           <strong>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             Picky Eater Strategy &amp; Customization:
@@ -2460,7 +2460,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         kidScore: "9.2/10",
         tags: ["under25", "highprotein"],
         pickyTip: "Deconstruct the bowl! Kids can eat the tender lemony chicken cubes plain or dipped in cool tzatziki yogurt alongside cucumbers and pita triangles.",
-        instructions: "1. Cut chicken into tenders and toss with lemon juice, oregano, olive oil, and garlic.\n2. Cook in a skillet 6-7 mins until lightly charred and juicy.\n3. Stir cucumber and dill into Greek yogurt for quick tzatziki.\n4. Serve chicken with rice, cucumbers, feta crumbles, and pita bread.",
+        instructions: "1. Choose chicken breasts and cut into tenders. Toss with lemon juice, oregano, olive oil, and garlic.\n2. Cook in a skillet 6-7 mins until lightly charred and juicy.\n3. Stir cucumber and dill into Greek yogurt for quick tzatziki.\n4. Serve chicken with rice, cucumbers, feta crumbles, and pita bread.",
         ingredients: [
           { name: "Boneless chicken breasts", dept: "Meat & Seafood", qtyBase: 2.5, unit: "lbs" },
           { name: "Lemons", dept: "Produce", qtyBase: 2, unit: "count" },
@@ -2554,7 +2554,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       },
       {
         id: "slot_backup_eggs",
-        name: "🍳 Mom's Too Tired: Eggs & Toast",
+        name: "🍳 Quick Backup: Eggs & Toast",
         category: "5-Min Emergency Dinner",
         protein: 36,
         prepTime: 5,
@@ -2572,7 +2572,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       },
       {
         id: "slot_backup_yogurt",
-        name: "🍓 Mom's Too Tired: Yogurt Berry Bowls",
+        name: "🍓 Quick Backup: Yogurt Berry Bowls",
         category: "5-Min Emergency Dinner",
         protein: 35,
         prepTime: 5,
@@ -2842,7 +2842,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       // 5 cooked high-protein dinners + 1 pizza/takeout night + 1 leftovers night
       weeklyPlan = {
         mon: "rec_1",          // Chicken Tenders
-        tue: "rec_2",          // Taco Bowls
+        tue: "rec_2",          // Turkey Taco Bowls
         wed: "rec_3",          // Cheeseburger Mac
         thu: "rec_4",          // Sheet Pan Chicken
         fri: "slot_takeout",   // Pizza / Takeout Night
@@ -3020,7 +3020,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
         if (parsed.weeklyPlan) weeklyPlan = parsed.weeklyPlan;
         if (Array.isArray(parsed.customRecipes)) {
-          allRecipes = [...DEFAULT_RECIPES, ...parsed.customRecipes];
+          allRecipes = [...DEFAULT_RECIPES, ...JSON.parse(parsed.customRecipes)];
           localStorage.setItem("ft_custom_recipes", JSON.stringify(parsed.customRecipes));
         }
         if (Array.isArray(parsed.customShoppingItems)) customShoppingItems = parsed.customShoppingItems;
@@ -3867,6 +3867,16 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
             line.length > 3 && line.length < 80) {
           // Clean leading bullets and trailing emojis
           detectedTitle = line.replace(/^[#*•\-\s]+/, '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
+          
+          // Lookahead: if the next line is also a short title-like string, combine them! (e.g. "SKILLET" + "LASAGNA")
+          if (i + 1 < lines.length) {
+            const nextLine = lines[i + 1];
+            if (nextLine.length > 2 && nextLine.length < 30 && 
+                !nextLine.match(/^(ingredients|directions|instructions|prep|cook|servings|serves|yield|nutrition|total time|print|share|course|\d)/i)) {
+              detectedTitle += " " + nextLine.replace(/^[#*•\-\s]+/, '').trim();
+            }
+          }
+
           if (detectedTitle === detectedTitle.toUpperCase() && detectedTitle.length > 4) {
             detectedTitle = detectedTitle.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
           }
@@ -3878,31 +3888,31 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         detectedTitle = detectedTitle.charAt(0).toUpperCase() + detectedTitle.slice(1);
       }
 
-      // 3. Prep & Cook Times
+      // 3. Prep & Cook Times (supports pipes "|", colons ":", dashes, etc.)
       let detectedPrep = 12;
       let detectedCook = 18;
 
-      const prepMatch = rawText.match(/prep(?:aration)?(?:\s+time)?[:\s]+(\d+)\s*(?:min|m)/i);
+      const prepMatch = rawText.match(/prep(?:aration)?(?:\s+time)?\s*[:||\s]\s*(\d+)\s*(?:min|m\b)/i);
       if (prepMatch) detectedPrep = parseInt(prepMatch[1], 10);
 
-      const cookMatch = rawText.match(/cook(?:\s+time)?[:\s]+(\d+)\s*(?:min|m)/i);
+      const cookMatch = rawText.match(/cook(?:\s+time)?\s*[:||\s]\s*(\d+)\s*(?:min|m\b)/i);
       if (cookMatch) detectedCook = parseInt(cookMatch[1], 10);
 
-      const totalMatch = rawText.match(/total(?:\s+time)?[:\s]+(\d+)\s*(?:min|m)/i);
+      const totalMatch = rawText.match(/(?:total(?:\s+time)?|ready in)\s*[:||\s]\s*(\d+)\s*(?:min|m\b)/i);
       if (totalMatch && !cookMatch && !prepMatch) {
         const total = parseInt(totalMatch[1], 10);
         detectedPrep = Math.min(15, Math.round(total * 0.4));
         detectedCook = Math.max(5, total - detectedPrep);
       }
 
-      // 4. Protein Detection (supports "40g protein", "28C 25P 14F", "Protein: 25g")
+      // 4. Protein Detection (supports decimals like "32.1 P", "40g protein", "28C 25P 14F")
       let detectedProtein = 38;
-      const macroPMatch = rawText.match(/\b(\d+)\s*P\b/);
+      const macroPMatch = rawText.match(/\b(\d+(?:\.\d+)?)\s*P\b/i);
       const proteinMatch = rawText.match(/(\d+)\s*(?:g|grams)?\s*(?:of\s*)?protein/i) || rawText.match(/protein[:\s]+(\d+)\s*g?/i);
       if (proteinMatch) {
         detectedProtein = parseInt(proteinMatch[1], 10);
       } else if (macroPMatch) {
-        detectedProtein = parseInt(macroPMatch[1], 10);
+        detectedProtein = Math.round(parseFloat(macroPMatch[1]));
       } else {
         const lower = rawText.toLowerCase();
         if (lower.includes("chicken breast") || lower.includes("turkey breast")) detectedProtein = 42;
@@ -3912,7 +3922,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
         else if (lower.includes("cottage cheese") || lower.includes("greek yogurt")) detectedProtein = 36;
       }
 
-      // 5. Ingredients vs Instructions Extraction (works with OR without section headers)
+      // 5. Ingredients vs Instructions Extraction (works with OR without section headings)
       const ingredientLines = [];
       const instructionLines = [];
       let mode = "auto"; // "ingredients" | "instructions" | "auto"
@@ -3988,35 +3998,45 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       );
 
       const unitPattern = "(?:cups?|c\\.?|tbsp\\.?|tablespoons?|tsp\\.?|teaspoons?|lbs?\\.?|pounds?|oz\\.?|ounces?|cans?|cloves?|slices?|stalks?|heads?|pieces?|pcs?|bunch(?:es)?|pints?|quarts?|gallons?|pkgs?|packages?|bags?|jars?|bottles?|ears?|medium|large|small|count)";
-      const ingRegex = new RegExp("^([\\d\\s\\/\\.,\\-]+(?:" + unitPattern + ")?)\\s+(?:of\\s+)?(.*)$", "i");
-
-      // Scale factor if recipe explicitly says e.g. "Serves 5" -> scale to 6 servings
-      const scaleToSix = (detectedServings && detectedServings !== 6) ? (6 / detectedServings) : 1;
-
-      // Format ingredients as: Item | Department | Amount
+      
+      // Heuristic Ingredient Parser: extracts any quantity first (with or without a unit)
       const formattedIngredients = finalIngs.map(rawIng => {
         let clean = rawIng.replace(/^[•\-\*]+\s*/, '').replace(/^(?:\d+\s*\.\s*|\d+\)\s*)/, '').trim();
         clean = clean.replace(/^[Il|]\s+(?=(?:lb|lbs|oz|c|cup|cups|tbsp|tsp)\b)/i, "1 ");
         clean = normalizeUnicodeFractions(clean);
 
-        const match = clean.match(ingRegex);
-        if (match && match[2]) {
-          let amount = match[1].trim();
-          const name = match[2].trim();
-          const dept = categorizeIngredient(name);
+        // 1. Check if line starts with a number or fraction
+        const leadingQtyRegex = /^((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?))\s*(.*)$/;
+        const qtyMatch = clean.match(leadingQtyRegex);
+        
+        let amount = "1";
+        let ingredientText = clean;
+        let unit = "";
 
-          if (scaleToSix !== 1) {
-            const parsed = parseAmountAndUnit(amount);
-            if (parsed.qtyBase) {
-              const scaled = Math.round(parsed.qtyBase * scaleToSix * 10) / 10;
-              amount = parsed.unit ? `${scaled} ${parsed.unit}` : `${scaled}`;
-            }
+        if (qtyMatch) {
+          amount = qtyMatch[1].trim();
+          ingredientText = qtyMatch[2].trim();
+
+          // 2. Check if the remainder starts with a unit word
+          const unitWordRegex = new RegExp(`^(${unitPattern})\\s+(?:of\\s+)?(.*)$`, "i");
+          const unitMatch = ingredientText.match(unitWordRegex);
+          if (unitMatch) {
+            unit = unitMatch[1].trim();
+            ingredientText = unitMatch[2].trim();
+            amount = amount + " " + unit;
           }
-          return `${name} | ${dept} | ${amount}`;
-        } else {
-          const dept = categorizeIngredient(clean);
-          return `${clean} | ${dept} | 1 unit`;
         }
+
+        const dept = categorizeIngredient(ingredientText);
+
+        if (scaleToSix !== 1) {
+          const parsed = parseAmountAndUnit(amount);
+          if (parsed.qtyBase) {
+            const scaled = Math.round(parsed.qtyBase * scaleToSix * 10) / 10;
+            amount = parsed.unit ? `${scaled} ${parsed.unit}` : `${scaled}`;
+          }
+        }
+        return `${ingredientText} | ${dept} | ${amount}`;
       });
 
       // 6. Picky Kid Tip
