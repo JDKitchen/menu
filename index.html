@@ -8,8 +8,20 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
+  <style>
     :root {
-      --primary: #22c55e; /* vibrant emerald green for dark mode */
+      /* Radius & Shadows shared across themes */
+      --radius-sm: 6px;
+      --radius: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+    }
+
+    /* Emerald Dark Theme (Default) */
+    body, body.theme-emerald-dark {
+      --primary: #22c55e; /* vibrant emerald green */
       --primary-hover: #16a34a;
       --primary-light: rgba(34, 197, 94, 0.12);
       --primary-border: rgba(34, 197, 94, 0.35);
@@ -36,16 +48,160 @@
       --text-muted: #94a3b8;
       --text-subtle: #64748b;
       
-      --radius-sm: 6px;
-      --radius: 12px;
-      --radius-lg: 16px;
-      --radius-full: 9999px;
-      
       --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.45), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
       --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.55), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+
+      /* Theme-specific custom styles */
+      --header-bg: #0f172a;
+      --empty-bg: rgba(30, 41, 59, 0.45);
+      --tip-bg: rgba(30, 41, 59, 0.65);
+      --tip-title-color: #fbbf24;
+      --checked-bg: rgba(15, 23, 42, 0.7);
+      --pantry-bg: rgba(15, 23, 42, 0.5);
       
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+      --callout-bg: rgba(245, 158, 11, 0.1);
+      --callout-border: rgba(245, 158, 11, 0.3);
+      --callout-text: #fde68a;
+      --callout-strong: #fbbf24;
+    }
+
+    /* Terracotta Dark Theme */
+    body.theme-terracotta-dark {
+      --primary: #f97316; /* warm terracotta */
+      --primary-hover: #ea580c;
+      --primary-light: rgba(249, 115, 22, 0.12);
+      --primary-border: rgba(249, 115, 22, 0.35);
+      --accent: #10b981; /* fresh emerald */
+      --accent-light: rgba(16, 185, 129, 0.14);
+      --accent-border: rgba(16, 185, 129, 0.35);
+      --protein-badge: #6366f1;
+      --protein-bg: rgba(99, 102, 241, 0.12);
+      --protein-border: rgba(99, 102, 241, 0.3);
+      --kid-badge: #ec4899;
+      --kid-bg: rgba(236, 72, 153, 0.12);
+      --kid-border: rgba(236, 72, 153, 0.3);
+      --time-badge: #eab308;
+      --time-bg: rgba(234, 179, 8, 0.12);
+      --time-border: rgba(234, 179, 8, 0.3);
+      
+      --bg: #0f0a0a;
+      --surface: #181212;
+      --surface-subtle: #241c1c;
+      --border: #2a1f1f;
+      --border-strong: #3e2f2f;
+      
+      --text: #fcf8f8;
+      --text-muted: #bdafa7;
+      --text-subtle: #8a7c74;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -4px rgba(0, 0, 0, 0.45);
+
+      --header-bg: #1c1414;
+      --empty-bg: rgba(36, 28, 28, 0.45);
+      --tip-bg: rgba(36, 28, 28, 0.65);
+      --tip-title-color: #eab308;
+      --checked-bg: rgba(24, 18, 18, 0.7);
+      --pantry-bg: rgba(24, 18, 18, 0.5);
+      
+      --callout-bg: rgba(16, 185, 129, 0.1);
+      --callout-border: rgba(16, 185, 129, 0.3);
+      --callout-text: #a7f3d0;
+      --callout-strong: #34d399;
+    }
+
+    /* Forest Light Theme */
+    body.theme-forest-light {
+      --primary: #15803d; /* deep forest green */
+      --primary-hover: #166534;
+      --primary-light: #f0fdf4;
+      --primary-border: #bbf7d0;
+      --accent: #d97706; /* warm amber */
+      --accent-light: #fffbeb;
+      --accent-border: #fef3c7;
+      --protein-badge: #0284c7;
+      --protein-bg: #f0f9ff;
+      --protein-border: #bae6fd;
+      --kid-badge: #7c3aed;
+      --kid-bg: #faf5ff;
+      --kid-border: #e9d5ff;
+      --time-badge: #ea580c;
+      --time-bg: #fff7ed;
+      --time-border: #ffedd5;
+      
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-subtle: #94a3b8;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+
+      --header-bg: #fafaf9;
+      --empty-bg: #fdfdfd;
+      --tip-bg: #fafaf9;
+      --tip-title-color: #92400e;
+      --checked-bg: #f8fafc;
+      --pantry-bg: #f1f5f9;
+      
+      --callout-bg: #fefce8;
+      --callout-border: #fef08a;
+      --callout-text: #713f12;
+      --callout-strong: #854d0e;
+    }
+
+    /* Ocean Light Theme */
+    body.theme-ocean-light {
+      --primary: #0284c7; /* deep ocean blue */
+      --primary-hover: #0369a1;
+      --primary-light: #f0f9ff;
+      --primary-border: #bae6fd;
+      --accent: #f43f5e; /* fresh rose */
+      --accent-light: #fff1f2;
+      --accent-border: #fecdd3;
+      --protein-badge: #7c3aed;
+      --protein-bg: #faf5ff;
+      --protein-border: #e9d5ff;
+      --kid-badge: #10b981;
+      --kid-bg: #ecfdf5;
+      --kid-border: #a7f3d0;
+      --time-badge: #f97316;
+      --time-bg: #fff7ed;
+      --time-border: #ffedd5;
+      
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --surface-subtle: #e2e8f0;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.09), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+
+      --header-bg: #e2e8f0;
+      --empty-bg: #f8fafc;
+      --tip-bg: #f1f5f9;
+      --tip-title-color: #9f1239;
+      --checked-bg: #f1f5f9;
+      --pantry-bg: #e2e8f0;
+      
+      --callout-bg: #fff1f2;
+      --callout-border: #fecdd3;
+      --callout-text: #9f1239;
+      --callout-strong: #be123c;
     }
 
     * {
@@ -1404,26 +1560,26 @@
     /* Dark mode surface & control refinements */
     .tab-bar { background: var(--surface-subtle); }
     .day-header, .aisle-header, .modal-footer, .recipe-meta-grid, .modal-nav-tabs, .preview-thumbnail-box, .raw-text-accordion {
-      background: #0f172a;
+      background: var(--header-bg);
     }
-    .day-empty-slot { background: rgba(30, 41, 59, 0.45); }
-    .kid-tip-box { background: rgba(30, 41, 59, 0.65); color: var(--text-muted); }
-    .kid-tip-title { color: #fbbf24; }
-    .grocery-item-row:hover { background: rgba(30, 41, 59, 0.55); }
-    .grocery-item-row.checked { background: rgba(15, 23, 42, 0.7); }
-    .grocery-item-row.in-pantry { background: rgba(15, 23, 42, 0.5); }
-    .pantry-btn:hover, .filter-chip:hover { background: #334155; color: var(--text); }
+    .day-empty-slot { background: var(--empty-bg); }
+    .kid-tip-box { background: var(--tip-bg); color: var(--text-muted); }
+    .kid-tip-title { color: var(--tip-title-color); }
+    .grocery-item-row:hover { background: var(--surface-subtle); }
+    .grocery-item-row.checked { background: var(--checked-bg); }
+    .grocery-item-row.in-pantry { background: var(--pantry-bg); }
+    .pantry-btn:hover, .filter-chip:hover { background: var(--surface-subtle); color: var(--text); }
     .pantry-btn.active { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
-    .picky-callout { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: #fde68a; }
-    .picky-callout strong { color: #fbbf24; }
-    .import-dropzone { background: rgba(15, 23, 42, 0.65); }
+    .picky-callout { background: var(--callout-bg); border-color: var(--callout-border); color: var(--callout-text); }
+    .picky-callout strong { color: var(--callout-strong); }
+    .import-dropzone { background: var(--empty-bg); }
     .import-progress-box { background: rgba(34, 197, 94, 0.1); }
     .form-input, .form-select, .search-input {
-      background: #0f172a;
+      background: var(--header-bg);
       color: var(--text);
       border-color: var(--border-strong);
     }
-    .servings-control select option { background: #111827; color: var(--text); }
+    .servings-control select option { background: var(--surface); color: var(--text); }
 
     /* Print friendly styles for the fridge */
     @media print {
@@ -1486,6 +1642,16 @@
       </div>
 
       <div class="header-actions">
+        <div class="servings-control" title="Changes the app color theme">
+          <span>Theme:</span>
+          <select id="themeSelect" onchange="updateTheme(this.value)">
+            <option value="emerald-dark" selected>🌌 Emerald Dark</option>
+            <option value="terracotta-dark">🔥 Terracotta Dark</option>
+            <option value="forest-light">🌿 Forest Light</option>
+            <option value="ocean-light">🌊 Ocean Light</option>
+          </select>
+        </div>
+
         <div class="servings-control" title="Scales grocery list quantities">
           <span>Servings:</span>
           <select id="servingsSelect" onchange="updateServings(this.value)">
@@ -2336,6 +2502,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
     let storeOverrides = {}; // itemKey -> "smiths" | "costco"
     let currentStoreFilter = "all";
     let currentServings = 6;
+    let currentTheme = "emerald-dark";
     let selectedDayForModal = null;
     let currentLibraryFilter = "all";
 
@@ -2388,12 +2555,28 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
           const sel = document.getElementById("servingsSelect");
           if (sel) sel.value = currentServings;
         }
+
+        const savedTheme = localStorage.getItem("ft_theme");
+        if (savedTheme) {
+          currentTheme = savedTheme;
+          updateTheme(currentTheme);
+        } else {
+          updateTheme("emerald-dark");
+        }
       } catch (e) {
         console.error("Storage error:", e);
         allRecipes = [...DEFAULT_RECIPES];
       }
 
       renderAllViews();
+    }
+
+    function updateTheme(themeKey) {
+      currentTheme = themeKey;
+      document.body.className = `theme-${themeKey}`;
+      localStorage.setItem("ft_theme", themeKey);
+      const sel = document.getElementById("themeSelect");
+      if (sel) sel.value = themeKey;
     }
 
     function saveState() {
