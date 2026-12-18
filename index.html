@@ -9,41 +9,41 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --primary: #15803d; /* rich forest green */
-      --primary-hover: #166534;
-      --primary-light: #f0fdf4;
-      --primary-border: #bbf7d0;
-      --accent: #d97706; /* warm amber/terracotta */
-      --accent-light: #fffbeb;
-      --accent-border: #fef3c7;
-      --protein-badge: #0284c7;
-      --protein-bg: #f0f9ff;
-      --protein-border: #bae6fd;
-      --kid-badge: #7c3aed;
-      --kid-bg: #faf5ff;
-      --kid-border: #e9d5ff;
-      --time-badge: #ea580c;
-      --time-bg: #fff7ed;
-      --time-border: #ffedd5;
+      --primary: #22c55e; /* vibrant emerald green for dark mode */
+      --primary-hover: #16a34a;
+      --primary-light: rgba(34, 197, 94, 0.12);
+      --primary-border: rgba(34, 197, 94, 0.35);
+      --accent: #f59e0b; /* warm amber */
+      --accent-light: rgba(245, 158, 11, 0.14);
+      --accent-border: rgba(245, 158, 11, 0.35);
+      --protein-badge: #38bdf8;
+      --protein-bg: rgba(56, 189, 248, 0.12);
+      --protein-border: rgba(56, 189, 248, 0.3);
+      --kid-badge: #c084fc;
+      --kid-bg: rgba(192, 132, 252, 0.12);
+      --kid-border: rgba(192, 132, 252, 0.3);
+      --time-badge: #fb923c;
+      --time-bg: rgba(251, 146, 60, 0.12);
+      --time-border: rgba(251, 146, 60, 0.3);
       
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-subtle: #f1f5f9;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-subtle: #1e293b;
+      --border: #1f2937;
+      --border-strong: #334155;
       
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --text-subtle: #94a3b8;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
       
       --radius-sm: 6px;
       --radius: 12px;
       --radius-lg: 16px;
       --radius-full: 9999px;
       
-      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
-      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.45), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.55), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
       
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
     }
@@ -1400,6 +1400,30 @@
         grid-template-columns: 1fr 1fr;
       }
     }
+
+    /* Dark mode surface & control refinements */
+    .tab-bar { background: var(--surface-subtle); }
+    .day-header, .aisle-header, .modal-footer, .recipe-meta-grid, .modal-nav-tabs, .preview-thumbnail-box, .raw-text-accordion {
+      background: #0f172a;
+    }
+    .day-empty-slot { background: rgba(30, 41, 59, 0.45); }
+    .kid-tip-box { background: rgba(30, 41, 59, 0.65); color: var(--text-muted); }
+    .kid-tip-title { color: #fbbf24; }
+    .grocery-item-row:hover { background: rgba(30, 41, 59, 0.55); }
+    .grocery-item-row.checked { background: rgba(15, 23, 42, 0.7); }
+    .grocery-item-row.in-pantry { background: rgba(15, 23, 42, 0.5); }
+    .pantry-btn:hover, .filter-chip:hover { background: #334155; color: var(--text); }
+    .pantry-btn.active { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
+    .picky-callout { background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: #fde68a; }
+    .picky-callout strong { color: #fbbf24; }
+    .import-dropzone { background: rgba(15, 23, 42, 0.65); }
+    .import-progress-box { background: rgba(34, 197, 94, 0.1); }
+    .form-input, .form-select, .search-input {
+      background: #0f172a;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .servings-control select option { background: #111827; color: var(--text); }
 
     /* Print friendly styles for the fridge */
     @media print {
