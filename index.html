@@ -1854,6 +1854,55 @@
 
     <!-- MAIN VIEW 3: RECIPE LIBRARY -->
     <section id="view-library" class="library-view" style="display: none;">
+      <!-- What's in My Fridge? Pantry Matcher Card -->
+      <div class="card" style="background: var(--surface-subtle); display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; border: 1px solid var(--border-strong);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <h3 style="font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--text);">
+              <span>🔍</span> What's in My Fridge &amp; Pantry?
+            </h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 1px;">
+              Snap a photo of your shelves or type ingredients to find matching dinner recipes!
+            </p>
+          </div>
+          <!-- Upload buttons -->
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="file" id="pantryFileInput" accept="image/*" style="display: none;" onchange="handlePantryFileSelected(this.files)">
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('pantryFileInput').click()" title="Take a photo or upload picture of fridge/pantry">
+              📸 Scan Photo
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="loadSamplePantry()" style="font-size: 11px;">
+              🧪 Try Sample Scan
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <input type="text" id="pantryInput" class="form-input" style="flex-grow: 1; font-size: 12px;" placeholder="Type ingredients you have (e.g., chicken, broccoli, cheddar, rice)..." oninput="suggestRecipesFromPantry()">
+        </div>
+
+        <!-- Scanning Progress Box -->
+        <div id="pantryProgressBox" class="import-progress-box" style="display: none;">
+          <div class="progress-status-text">
+            <span id="pantryStatusLabel">Analyzing pantry photo...</span>
+            <span id="pantryPercentLabel">0%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="pantryProgressBar"></div>
+          </div>
+        </div>
+
+        <!-- Suggestion Results -->
+        <div id="pantrySuggestionsContainer" style="display: none; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;">
+          <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px; color: var(--primary);">
+            ✨ Suggested Recipes with Your Ingredients:
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;" id="pantrySuggestionsList">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
       <div class="library-filter-bar">
         <div class="search-row">
           <div class="search-input-wrapper">
@@ -4156,6 +4205,196 @@ Kid Serving Adaptation: Cut salmon into 'nugget' strips without the lemon slice 
         console.error("Form submit error:", submitErr);
         showToast("Error saving recipe. Please check your fields and try again.");
       }
+    }
+
+    // Pantry Photo & Text Matching Features
+    function handlePantryFileSelected(files) {
+      if (!files || files.length === 0) return;
+      const file = files[0];
+      
+      showPantryProgress("Analyzing fridge / pantry photo...", 20);
+      const reader = new FileReader();
+      reader.onload = async function () {
+        try {
+          const dataUrl = this.result;
+          if (window.Tesseract) {
+            showPantryProgress("Scanning image for grocery items...", 50);
+            const res = await Tesseract.recognize(dataUrl, 'eng', {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  showPantryProgress(`Reading labels (${Math.round(m.progress * 100)}%)...`, 30 + Math.round(m.progress * 50));
+                }
+              }
+            });
+            const text = res.data.text;
+            // Parse common grocery labels from OCR text
+            const foundItems = extractGroceryKeywords(text);
+            if (foundItems.length > 0) {
+              const input = document.getElementById("pantryInput");
+              if (input) {
+                input.value = foundItems.join(", ");
+                suggestRecipesFromPantry();
+              }
+              showPantryProgress("Grocery scan complete!", 100);
+              setTimeout(hidePantryProgress, 1000);
+            } else {
+              showPantryProgress("No clear grocery items detected. Please type them in!", 100);
+              setTimeout(hidePantryProgress, 2000);
+            }
+          }
+        } catch (e) {
+          console.error("Pantry OCR error:", e);
+          hidePantryProgress();
+          showToast("OCR read failed. Try typing your ingredients!");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function showPantryProgress(text, percent) {
+      const box = document.getElementById("pantryProgressBox");
+      const label = document.getElementById("pantryStatusLabel");
+      const percentLabel = document.getElementById("pantryPercentLabel");
+      const bar = document.getElementById("pantryProgressBar");
+      if (box) box.style.display = "flex";
+      if (label) label.textContent = text;
+      if (percentLabel) percentLabel.textContent = `${percent}%`;
+      if (bar) bar.style.width = `${percent}%`;
+    }
+
+    function hidePantryProgress() {
+      const box = document.getElementById("pantryProgressBox");
+      if (box) box.style.display = "none";
+    }
+
+    function extractGroceryKeywords(text) {
+      const groceryVocabulary = [
+        "chicken", "beef", "turkey", "steak", "pork", "salmon", "shrimp", "bacon", "pepperoni",
+        "broccoli", "potato", "potatoes", "sweet potatoes", "spinach", "onion", "garlic", "peppers", "tomato", "tomatoes", "cucumber", "cucumbers", "lemon", "lemons", "lime", "limes", "avocado", "avocados", "apple", "apples", "berries", "carrots", "celery", "corn", "beans",
+        "cheese", "cheddar", "mozzarella", "parmesan", "feta", "milk", "butter", "egg", "eggs", "yogurt", "cottage cheese", "sour cream",
+        "rice", "pasta", "noodles", "tortillas", "pancakes", "oats", "bbq", "teriyaki", "soy sauce", "salsa", "enchilada", "sauce", "syrup"
+      ];
+      const normalized = text.toLowerCase();
+      const found = [];
+      groceryVocabulary.forEach(word => {
+        if (normalized.includes(word)) {
+          // Map plurals or variants to base name
+          let base = word;
+          if (word === "potatoes") base = "potato";
+          if (word === "sweet potatoes") base = "sweet potatoes";
+          if (word === "tomatoes") base = "tomato";
+          if (word === "cucumbers") base = "cucumber";
+          if (word === "lemons") base = "lemon";
+          if (word === "limes") base = "lime";
+          if (word === "avocados") base = "avocado";
+          if (word === "apples") base = "apple";
+          if (word === "peppers") base = "pepper";
+          if (word === "eggs") base = "egg";
+          if (!found.includes(base)) found.push(base);
+        }
+      });
+      return found;
+    }
+
+    function loadSamplePantry() {
+      showPantryProgress("Simulating smart shelf scan...", 40);
+      setTimeout(() => {
+        showPantryProgress("Detecting protein & fresh produce...", 80);
+        setTimeout(() => {
+          const sampleItems = ["chicken breasts", "cheddar", "jasmine rice", "broccoli", "tortillas"];
+          const input = document.getElementById("pantryInput");
+          if (input) {
+            input.value = sampleItems.join(", ");
+            suggestRecipesFromPantry();
+          }
+          showPantryProgress("Detected: Chicken, Cheddar, Broccoli, Jasmine Rice, Tortillas!", 100);
+          setTimeout(hidePantryProgress, 1200);
+        }, 600);
+      }, 500);
+    }
+
+    function suggestRecipesFromPantry() {
+      const input = document.getElementById("pantryInput");
+      const container = document.getElementById("pantrySuggestionsContainer");
+      const list = document.getElementById("pantrySuggestionsList");
+      if (!input || !container || !list) return;
+
+      const rawVal = input.value.trim().toLowerCase();
+      if (!rawVal) {
+        container.style.display = "none";
+        return;
+      }
+
+      // Split words and filter out small filler words
+      const ownedItems = rawVal.split(/[\s,]+/).map(w => w.trim()).filter(w => w.length > 2);
+      if (ownedItems.length === 0) {
+        container.style.display = "none";
+        return;
+      }
+
+      const matches = [];
+
+      allRecipes.forEach(recipe => {
+        let matchCount = 0;
+        const matchedIngNames = [];
+
+        recipe.ingredients.forEach(ing => {
+          const ingNameLower = ing.name.toLowerCase();
+          // Check if any owned word matches ingredient name
+          const isMatched = ownedItems.some(owned => ingNameLower.includes(owned));
+          if (isMatched) {
+            matchCount++;
+            matchedIngNames.push(ing.name);
+          }
+        });
+
+        if (matchCount > 0) {
+          matches.push({
+            recipe: recipe,
+            matchCount: matchCount,
+            totalCount: recipe.ingredients.length,
+            ratio: matchCount / recipe.ingredients.length,
+            matchedIngNames: matchedIngNames
+          });
+        }
+      });
+
+      // Rank by ratio of ingredients matched, then by total matches
+      matches.sort((a, b) => b.ratio - a.ratio || b.matchCount - a.matchCount);
+
+      if (matches.length === 0) {
+        list.innerHTML = `
+          <div style="grid-column: 1 / -1; font-size: 12px; color: var(--text-muted); padding: 8px;">
+            No direct recipe matches found for those ingredients. Try adding simpler terms (like chicken, beef, cheese, rice).
+          </div>
+        `;
+        container.style.display = "block";
+        return;
+      }
+
+      list.innerHTML = matches.slice(0, 3).map(m => {
+        const r = m.recipe;
+        const perfect = m.matchCount === m.totalCount;
+        return `
+          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; box-shadow: var(--shadow-sm);">
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: var(--text);">${r.name}</div>
+              <div style="font-size: 11px; margin-top: 3px; font-weight: 600; color: ${perfect ? 'var(--primary)' : 'var(--accent)'};">
+                ${perfect ? '🎯 Perfect Match! (All owned)' : `✨ Matches ${m.matchCount} of ${m.totalCount} items`}
+              </div>
+              <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;" title="Matched: ${m.matchedIngNames.join(', ')}">
+                Matches: ${m.matchedIngNames.join(', ')}
+              </div>
+            </div>
+            <div style="display: flex; gap: 4px; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px;">
+              <button class="btn btn-secondary btn-sm" style="flex-grow:1; font-size: 11px; padding: 4px 6px;" onclick="openRecipeDetail('${r.id}')">View</button>
+              <button class="btn btn-primary btn-sm" style="flex-grow:1; font-size: 11px; padding: 4px 6px;" onclick="promptAssignRecipeToDay('${r.id}')">+ Plan</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.style.display = "block";
     }
 
     /* ==========================================================================
