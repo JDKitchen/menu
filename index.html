@@ -3484,7 +3484,7 @@ Step 2: Toss ingredients and roast for 20 minutes." style="resize: vertical; fon
       container.innerHTML = filtered.map(r => {
         const isSpecial = r.tags && r.tags.includes("special");
         return `
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: ${isSpecial ? '#f0fdf4' : '#fafaf9'}; border: 1px solid ${isSpecial ? 'var(--primary-border)' : 'var(--border)'}; border-radius: var(--radius-sm); gap: 10px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: ${isSpecial ? 'var(--primary-light)' : 'var(--surface-subtle)'}; border: 1px solid ${isSpecial ? 'var(--primary-border)' : 'var(--border)'}; border-radius: var(--radius-sm); gap: 10px;">
           <div>
             <div style="font-size: 14px; font-weight: 700; color: var(--text);">${r.name}</div>
             <div style="font-size: 12px; color: var(--text-muted); display: flex; gap: 8px; margin-top: 2px;">
